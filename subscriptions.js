@@ -23,9 +23,9 @@
     // pidetään lukittuina, kunnes palvelinpuolen kanavaoikeudet on otettu käyttöön.
     let jaetunTilauksenAktiivisuus = false;
     const jaetunTilanTekstit = {
-        fi: 'Jaetun asiakkuuden tilaus on voimassa. Luonnostelu on käytettävissä myönnetyillä kanavaoikeuksilla. Hyväksyminen ja julkaiseminen eivät ole käytettävissä luonnosteluoikeudella.',
-        en: 'The shared account subscription is active. Drafting is available for permitted channels. Approval and publishing are not available with drafting-only access.',
-        sv: 'Det delade kontots abonnemang är aktivt. Utkast är tillgängliga för tillåtna kanaler. Godkännande och publicering kräver särskild behörighet.'
+        fi: 'Jaetun asiakkuuden tilaus on voimassa.',
+        en: 'The shared account subscription is active.',
+        sv: 'Det delade kontots abonnemang är aktivt.'
     };
     function naytaJaetunTilanKeskeneraisyys() {
         soloneOnAktiivinenTilaus = false; // Estä vanhojen toimintojen avaaminen.

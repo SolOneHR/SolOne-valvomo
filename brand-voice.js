@@ -39,6 +39,7 @@
     let bvOwner = false;
     let bvActivePrompt = '';
     let bvManualDirty = false;
+    let bvQuotaSupported = false;
 
     function bvText(key) {
       const lang = localStorage.getItem('solone_kieli') || 'fi';
@@ -83,6 +84,18 @@
       }
       return data;
     }
+    // Optional server quota contract. LIVE without quota metadata remains unrestricted.
+    function bvQuotaAllowsSetup(result) {
+      const quota = result?.start_quota;
+      bvQuotaSupported = Boolean(quota);
+      if (!quota || quota.allowed === true) return true;
+      if (bvDraft) bvNaytaKeskustelu();
+      else bvNaytaAktiivinen();
+      document.getElementById('bv-setup').style.display = 'none';
+      bvStatus(quota.message || bvText('bvLoginNeeded'), true);
+      return false;
+    }
+
     function bvNaytaVaihe() {
       const language = localStorage.getItem('solone_kieli') || 'fi';
       document.getElementById('bv-step').textContent = bvText('bvQuestion') + ' ' + (bvStep + 1) + ' / 8';
@@ -227,6 +240,7 @@
       bvAccountId = accountId;
       bvDraft = null;
       bvActivePrompt = '';
+      bvQuotaSupported = false;
       bvPeruTekstimuokkaus();
       bvAnswers = Array(8).fill('');
       bvStep = 0;
@@ -235,7 +249,12 @@
       document.getElementById('bv-account-label').textContent = tili?.sivun_nimi || '';
       document.getElementById('bv-active-info').textContent = tili?.custom_brand_prompt ? bvText('bvActiveExists') : bvText('bvActiveMissing');
       document.getElementById('brand-voice-modal').style.display = 'flex';
-      bvNaytaKysymykset();
+      document.getElementById('bv-active').style.display = 'none';
+      document.getElementById('bv-delete-active-actions').style.display = 'none';
+      document.getElementById('bv-chat').style.display = 'none';
+      document.getElementById('bv-setup').style.display = 'none';
+      const divider = document.getElementById('bv-draft-divider');
+      if (divider) divider.style.display = 'none';
       bvStatus('');
       bvAsetaVarattu(true);
       try {
@@ -243,13 +262,16 @@
         bvOwner = Boolean(result.can_approve);
         bvActivePrompt = typeof result.active_prompt === 'string' ? result.active_prompt : '';
         document.getElementById('bv-active-info').textContent = bvActivePrompt ? bvText('bvActiveExists') : bvText('bvActiveMissing');
+        bvQuotaSupported = Boolean(result.start_quota);
+        bvStatus('');
         if (result.draft) {
           bvDraft = result.draft;
           bvNaytaKeskustelu();
         } else if (bvActivePrompt) {
           bvNaytaAktiivinen();
+        } else if (bvQuotaAllowsSetup(result)) {
+          bvNaytaKysymykset();
         }
-        bvStatus('');
       } catch (error) {
         bvStatus(error.message, true);
       } finally {
@@ -264,12 +286,24 @@
           !confirm(bvText('bvUnsavedConfirm'))) return;
       document.getElementById('brand-voice-modal').style.display = 'none';
     }
-    function bvAloitaUudelleen() {
+    async function bvAloitaUudelleen() {
       if (bvBusy) return;
       if (document.getElementById('bv-manual-editor').style.display !== 'none' &&
           document.getElementById('bv-manual-input').value !== String(bvDraft?.current_voice?.custom_brand_prompt || '') &&
           !confirm(bvText('bvUnsavedConfirm'))) return;
       if (!confirm(bvText('bvRestartConfirm'))) return;
+      if (bvQuotaSupported) {
+        bvAsetaVarattu(true);
+        try {
+          const result = await bvRequest('load');
+          if (!bvQuotaAllowsSetup(result)) return;
+        } catch (error) {
+          bvStatus(error.message, true);
+          return;
+        } finally {
+          bvAsetaVarattu(false);
+        }
+      }
       bvDraft = null;
       bvPeruTekstimuokkaus();
       bvAnswers = Array(8).fill('');
@@ -365,7 +399,9 @@
         const refreshed = await bvRequest('load');
         bvActivePrompt = String(refreshed.active_prompt || '');
         bvOwner = Boolean(refreshed.can_approve);
+        bvQuotaSupported = Boolean(refreshed.start_quota);
         bvNaytaAktiivinen();
+        if (!bvActivePrompt && !bvQuotaAllowsSetup(refreshed)) return;
         // Päivitä käytössä oleva Oma tyyli -tieto lataamalla nykyiset sometilit.
         await lataaKayttajanSometilit();
         paivitaAsetuksetListaHtml();
@@ -388,9 +424,20 @@
         await bvRequest('delete_active');
         bvActivePrompt = '';
         bvPeruTekstimuokkaus();
-        if (bvDraft) bvNaytaKeskustelu();
-        else bvNaytaAktiivinen();
         bvStatus(bvText('bvDeleted'));
+        if (bvDraft) bvNaytaKeskustelu();
+        else if (bvQuotaSupported) {
+          document.getElementById('bv-active').style.display = 'none';
+          document.getElementById('bv-delete-active-actions').style.display = 'none';
+          document.getElementById('bv-setup').style.display = 'none';
+          document.getElementById('bv-chat').style.display = 'none';
+          try {
+            const result = await bvRequest('load');
+            if (bvQuotaAllowsSetup(result)) bvNaytaAktiivinen();
+          } catch (error) {
+            bvStatus(error.message, true);
+          }
+        } else bvNaytaAktiivinen();
         // Päivitetään tilikohtainen Oma tyyli -tieto ilman sivun uudelleenlatausta.
         try {
           await lataaKayttajanSometilit();

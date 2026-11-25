@@ -58,7 +58,12 @@
             const data = await res.json();
             if (!res.ok) throw new Error(data.msg || data.error_description || "Palautuslinkin lähetys epäonnistui");
 
-            infoAlue.textContent = "✓ Salasanan palautuslinkki on lähetetty osoitteeseen: " + email;
+            const palautusTekstit = {
+                fi: 'Jos sähköpostiosoitteella on rekisteröity SolOne-tili, saat sähköpostiisi linkin salasanan vaihtamiseen. Tarkista tarvittaessa myös roskapostikansiosi.',
+                en: 'If a SolOne account exists for this email address, you will receive a password reset link. Please also check your spam folder.',
+                sv: 'Om det finns ett SolOne-konto registrerat med denna e-postadress får du en länk för att återställa ditt lösenord. Kontrollera även skräppostmappen.'
+            };
+            infoAlue.textContent = palautusTekstit[profiiliKieli(document.documentElement.lang, localStorage.getItem('solone_kieli'))];
             infoAlue.style.display = 'block';
         } catch (err) {
             virheAlue.textContent = "Virhe: " + err.message;
@@ -150,112 +155,119 @@
     }
 
     // --- OMA PROFIILI & KÄYTTÄJÄN ASETUKSET ---
-    async function avaaProfiiliModaali() {
-        const token = localStorage.getItem('supabase_token');
-        const db = haeSupabaseAsiakas();
-        if (!token) return;
-
-        try {
-            const res = await fetch(db.url + '/auth/v1/user', {
-                method: 'GET',
-                headers: { 'apikey': db.key, 'Authorization': 'Bearer ' + token }
-            });
-            const userData = await res.json();
-            
-            if (userData) {
-                document.getElementById('profiili-email').value = userData.email || '';
-                const meta = userData.user_metadata || {};
-                document.getElementById('profiili-etunimi').value = meta.etunimi || '';
-                document.getElementById('profiili-sukunimi').value = meta.sukunimi || '';
-                document.getElementById('profiili-puh').value = meta.puhelinnumero || '';
-                document.getElementById('profiili-osoite').value = meta.osoite || '';
-                document.getElementById('profiili-postinumero').value = meta.postinumero || '';
-                document.getElementById('profiili-kaupunki').value = meta.kaupunki || '';
-                document.getElementById('profiili-kieli-valinta').value = meta.kieli || localStorage.getItem('solone_kieli') || 'fi';
-            }
-        } catch (e) {
-            console.error("Profiilitietojen haku epäonnistui:", e);
-        }
-
-        document.getElementById('profiili-modaali').style.display = 'flex';
+    const profiiliKentat = { etunimi: 'profiili-etunimi', sukunimi: 'profiili-sukunimi', puhelinnumero: 'profiili-puh', osoite: 'profiili-osoite', postinumero: 'profiili-postinumero', kaupunki: 'profiili-kaupunki' };
+    const profiiliTekstit = {
+        fi: { loading: 'Haetaan profiilitietoja…', loadError: 'Profiilitietoja ei voitu hakea. Sulje ikkuna ja yritä uudelleen.', saveError: 'Profiilitietojen tallennus epäonnistui. Yritä uudelleen.', saved: 'Profiilitiedot tallennettu.', saving: 'Tallennetaan…' },
+        en: { loading: 'Loading profile…', loadError: 'Could not load your profile. Close the window and try again.', saveError: 'Could not save your profile. Please try again.', saved: 'Profile saved.', saving: 'Saving…' },
+        sv: { loading: 'Hämtar profiluppgifter…', loadError: 'Det gick inte att hämta profiluppgifter. Stäng fönstret och försök igen.', saveError: 'Det gick inte att spara profilen. Försök igen.', saved: 'Profilen har sparats.', saving: 'Sparar…' }
+    };
+    const profiiliKieli = (...values) => values.find(v => ['fi','en','sv'].includes(v)) || 'fi';
+    let profiiliLadattu = false, profiiliTallennus = false, profiiliHakuNro = 0, profiiliIstunto = null;
+    function profiiliIlmoitus(key, error = false) {
+        const el = document.getElementById('profiili-ilmoitus');
+        el.textContent = key ? profiiliTekstit[profiiliKieli(document.documentElement.lang, localStorage.getItem('solone_kieli'))][key] : '';
+        el.className = 'ilmoitus' + (error ? ' error' : '');
+        el.style.display = key ? 'block' : 'none';
     }
-
+    function profiiliLukitse(locked) {
+        const modal = document.getElementById('profiili-modaali');
+        modal.querySelectorAll('input:not(#profiili-email), select, [data-i18n="btnSaveProfile"], [data-profile-action]').forEach(el => el.disabled = locked);
+    }
+    async function avaaProfiiliModaali() {
+        if (profiiliTallennus) return;
+        const token = localStorage.getItem('supabase_token');
+        if (!token) return;
+        const db = haeSupabaseAsiakas();
+        const haku = ++profiiliHakuNro;
+        profiiliLadattu = false;
+        profiiliIstunto = null;
+        for (const id of Object.values(profiiliKentat)) document.getElementById(id).value = '';
+        document.getElementById('profiili-email').value = '';
+        document.getElementById('profiili-kieli-valinta').value = profiiliKieli(localStorage.getItem('solone_kieli'));
+        profiiliLukitse(true);
+        profiiliIlmoitus('loading');
+        document.getElementById('profiili-modaali').style.display = 'flex';
+        try {
+            const res = await fetch(db.url + '/auth/v1/user', { headers: { apikey: db.key, Authorization: 'Bearer ' + token } });
+            if (!res.ok) throw new Error('Profile request failed');
+            const user = await res.json();
+            if (!user.id || !user.email) throw new Error('Invalid user response');
+            if (haku !== profiiliHakuNro) return;
+            if (localStorage.getItem('user_email') !== user.email.toLowerCase()) throw new Error('Session changed');
+            const meta = user.user_metadata || {};
+            document.getElementById('profiili-email').value = user.email;
+            for (const [key, id] of Object.entries(profiiliKentat)) {
+                const el = document.getElementById(id);
+                el.value = typeof meta[key] === 'string' ? meta[key] : '';
+            }
+            document.getElementById('profiili-kieli-valinta').value = profiiliKieli(meta.kieli, meta.language, localStorage.getItem('solone_kieli'));
+            profiiliIstunto = user.email.toLowerCase();
+            profiiliLadattu = true;
+            profiiliIlmoitus(null);
+            profiiliLukitse(false);
+        } catch (e) {
+            if (haku === profiiliHakuNro) profiiliIlmoitus('loadError', true);
+        }
+    }
     function suljeProfiiliModaali() {
+        if (profiiliTallennus) return;
+        ++profiiliHakuNro;
+        profiiliLadattu = false;
+        profiiliIstunto = null;
         document.getElementById('profiili-modaali').style.display = 'none';
     }
-
     async function tallennaOmaProfiili() {
-        const etunimi = document.getElementById('profiili-etunimi').value.trim();
-        const sukunimi = document.getElementById('profiili-sukunimi').value.trim();
-        const puhelinnumero = document.getElementById('profiili-puh').value.trim();
-        const osoite = document.getElementById('profiili-osoite').value.trim();
-        const postinumero = document.getElementById('profiili-postinumero').value.trim();
-        const kaupunki = document.getElementById('profiili-kaupunki').value.trim();
-        const uusiKieli = document.getElementById('profiili-kieli-valinta').value;
-
+        if (!profiiliLadattu || profiiliTallennus || profiiliIstunto !== localStorage.getItem('user_email')) return;
         const token = localStorage.getItem('supabase_token');
+        if (!token) return;
         const db = haeSupabaseAsiakas();
-
+        const uusiKieli = profiiliKieli(document.getElementById('profiili-kieli-valinta').value);
+        const data = { kieli: uusiKieli };
+        const demo = document.documentElement.dataset.soloneEnv === 'demo';
+        if (demo) data.language = uusiKieli;
+        for (const [key, id] of Object.entries(profiiliKentat)) {
+            if (demo && !['etunimi','sukunimi'].includes(key)) continue;
+            const value = document.getElementById(id).value.trim();
+            if (value) data[key] = value;
+        }
+        profiiliTallennus = true;
+        profiiliLukitse(true);
+        profiiliIlmoitus('saving');
         try {
             const res = await fetch(db.url + '/auth/v1/user', {
-                method: 'PUT',
-                headers: {
-                    'apikey': db.key,
-                    'Authorization': 'Bearer ' + token,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    data: {
-                        etunimi: etunimi,
-                        sukunimi: sukunimi,
-                        puhelinnumero: puhelinnumero,
-                        osoite: osoite,
-                        postinumero: postinumero,
-                        kaupunki: kaupunki,
-                        kieli: uusiKieli
-                    }
-                })
+                method: 'PUT', headers: { apikey: db.key, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ data })
             });
-
-            if (!res.ok) throw new Error("Tallennus epäonnistui");
-
+            if (!res.ok) throw new Error('Profile update failed');
             localStorage.setItem('solone_kieli', uusiKieli);
-            const yläValikko = document.getElementById('oma-kieli-valikko');
-            if (yläValikko) yläValikko.value = uusiKieli;
-            vaihdaKieli(uusiKieli);
-
-            alert("✓ Profiilitiedot ja kieliasetus tallennettu onnistuneesti!");
+            const select = document.getElementById('oma-kieli-valikko');
+            if (select) select.value = uusiKieli;
+            vaihdaKieli(uusiKieli, false);
+            profiiliTallennus = false;
             suljeProfiiliModaali();
-        } catch (err) {
-            alert("Virhe tallennettaessa profiilia: " + err.message);
+            naytaIlmoitus(profiiliTekstit[uusiKieli].saved, 'success');
+        } catch (e) {
+            profiiliIlmoitus('saveError', true);
+        } finally {
+            profiiliTallennus = false;
+            profiiliLukitse(!profiiliLadattu);
         }
     }
-
     async function haeKyttajanKieli() {
         const token = localStorage.getItem('supabase_token');
         const db = haeSupabaseAsiakas();
         if (!token) return;
-
         try {
-            const res = await fetch(db.url + '/auth/v1/user', {
-                method: 'GET',
-                headers: { 'apikey': db.key, 'Authorization': 'Bearer ' + token }
-            });
-            const userData = await res.json();
-            
-            if (userData && userData.user_metadata && userData.user_metadata.kieli) {
-                const kayttajanKieli = userData.user_metadata.kieli;
-                localStorage.setItem('solone_kieli', kayttajanKieli);
-                
-                const selectEl = document.getElementById('oma-kieli-valikko');
-                if (selectEl) selectEl.value = kayttajanKieli;
-
-                document.documentElement.lang = (kayttajanKieli === 'en') ? 'en' : (kayttajanKieli === 'sv' ? 'sv' : 'fi');
-                paivitaKielet(kayttajanKieli);
-            }
-        } catch (e) {
-            console.error("Kielen haku epäonnistui:", e);
-        }
+            const res = await fetch(db.url + '/auth/v1/user', { headers: { apikey: db.key, Authorization: 'Bearer ' + token } });
+            if (!res.ok) return;
+            const user = await res.json();
+            const meta = user.user_metadata || {};
+            const kieli = profiiliKieli(meta.kieli, meta.language, localStorage.getItem('solone_kieli'));
+            localStorage.setItem('solone_kieli', kieli);
+            const select = document.getElementById('oma-kieli-valikko');
+            if (select) select.value = kieli;
+            document.documentElement.lang = kieli;
+            paivitaKielet(kieli);
+        } catch (e) { console.error('Kielen haku epäonnistui:', e); }
     }
 
     async function tarkistaRecoveryLinkki() {
@@ -369,7 +381,7 @@
                     body: JSON.stringify({ refresh_token: refreshToken })
                 });
                 const data = await res.json();
-                if (res.ok) {
+                if (res.ok && localStorage.getItem('supabase_refresh_token') === refreshToken) {
                     localStorage.setItem('supabase_token', data.access_token);
                     localStorage.setItem('supabase_refresh_token', data.refresh_token);
                 }

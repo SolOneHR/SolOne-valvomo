@@ -5,6 +5,32 @@
         return tekstit[kieli] || tekstit.fi;
     }
 
+    // DEMOssa ennakkotarkistus ei kuluta AI-kiintiötä. LIVE ei kutsu DEMO-toimintoa.
+    function soloneOnDemoAiKiintio() {
+        return window.location.origin === 'https://demo.solone.fi';
+    }
+
+    async function soloneTarkistaDemoAiKiintio() {
+        const db = haeSupabaseAsiakas();
+        const token = localStorage.getItem('supabase_token');
+        try {
+            const response = await fetch(db.url + '/functions/v1/make-proxy', {
+                method: 'POST',
+                headers: { 'apikey': db.key, 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'quota-check' })
+            });
+            const data = await response.json().catch(() => null);
+            if (response.ok && data?.allowed === true) return true;
+            alert(response.status === 429 && data?.code === 'DEMO_AI_QUOTA_EXHAUSTED'
+                ? solonePostSanasto().demoAiQuotaReached : solonePostSanasto().demoAiQuotaCheckFailed);
+        } catch (err) {
+            alert(solonePostSanasto().demoAiQuotaCheckFailed);
+        }
+        return false;
+    }
+
+    let soloneDemoLuonnosAvausKaynnissa = false;
+
     // Apufunktio valitun tiedoston nimen näyttämiseen
     function paivitaValittuTiedostoNimi(input) {
         const span = document.getElementById('tiedosto-nimi-span');
@@ -234,7 +260,16 @@
     async function avaaUusiPostausModaali() {
         if (!tilaOnAktiivinen()) {
             alert(solonePostSanasto().subscriptionRequiredCreate);
-            return;
+            return false;
+        }
+        if (soloneOnDemoAiKiintio()) {
+            if (soloneDemoLuonnosAvausKaynnissa) return false;
+            soloneDemoLuonnosAvausKaynnissa = true;
+            try {
+                if (!await soloneTarkistaDemoAiKiintio()) return false;
+            } finally {
+                soloneDemoLuonnosAvausKaynnissa = false;
+            }
         }
 
         document.getElementById('uusi-raw-teksti').value = '';
@@ -291,6 +326,7 @@
         paivitaLuoNapinTeksti();
         document.getElementById('uusi-postaus-modaali').style.display = 'flex';
         paivitaKielet(aktiivinenKieli);
+        return true;
     }
 
     function suljeUusiPostausModaali() {
@@ -300,13 +336,17 @@
         if (previewLohko) previewLohko.style.display = 'none';
     }
 
-    function kloonaaVanhaJulkaisu(rawTeksti, profiili, kanava, kuvaUrl) {
+    async function kloonaaVanhaJulkaisu(rawTeksti, profiili, kanava, kuvaUrl) {
         if (!tilaOnAktiivinen()) {
             alert(solonePostSanasto().subscriptionRequiredClone);
             return;
         }
 
-        avaaUusiPostausModaali();
+        if (soloneOnDemoAiKiintio()) {
+            if (!await avaaUusiPostausModaali()) return;
+        } else {
+            avaaUusiPostausModaali();
+        }
         
         document.getElementById('uusi-raw-teksti').value = rawTeksti || '';
         
@@ -371,6 +411,14 @@
 
         nappi.disabled = true;
         nappi.textContent = '⏳ Tallennetaan...';
+
+        if (soloneOnDemoAiKiintio() && !onProjekti && !document.getElementById('uusi-ohita-ai')?.checked) {
+            if (!await soloneTarkistaDemoAiKiintio()) {
+                nappi.disabled = false;
+                paivitaLuoNapinTeksti();
+                return;
+            }
+        }
 
         if (onProjekti) {
             try {
@@ -536,6 +584,23 @@
                         kuvaUrl: lopullinenKuvaUrl,
                         kohdekieli: kohdekieli
                     })
+                }).then(async response => {
+                    if (!soloneOnDemoAiKiintio() || response.ok) return;
+                    const data = await response.json().catch(() => null);
+                    if (soloneSeurattavaLuonnosId === String(uusiRivi.id)) {
+                        const viesti = soloneKasittelyilmoitusTeksti;
+                        soloneSeurattavaLuonnosId = null;
+                        soloneKasittelyilmoitusTeksti = null;
+                        if (typeof suljeKasittelyilmoitus === 'function') suljeKasittelyilmoitus(viesti);
+                    }
+                    const sanasto = solonePostSanasto();
+                    const quota = response.status === 429 && data?.code === 'DEMO_AI_QUOTA_EXHAUSTED';
+                    const viesti = quota
+                        ? (data.draft_recovered === true ? sanasto.demoAiQuotaDraftRecovered : sanasto.demoAiQuotaDraftUnconfirmed)
+                        : sanasto.demoAiDraftUnconfirmed;
+                    naytaIlmoitus(viesti, 'error');
+                    naytaJulkaisunIlmoitus(uusiRivi.id, viesti, 'error');
+                    haeValvomonTiedot();
                 }).catch(err => console.error("Virhe reitittimen kutsussa:", err));
             }
 
@@ -595,6 +660,12 @@
             if (response.ok) {
                 naytaJulkaisunIlmoitus(id, solonePostSanasto().notifVerificationSent, 'success');
                 setTimeout(function() { haeValvomonTiedot(); }, 4000);
+            } else if (soloneOnDemoAiKiintio() && response.status === 429) {
+                naytaJulkaisunIlmoitus(id, solonePostSanasto().demoAiQuotaReached, 'error');
+                if (nappiElem) {
+                    nappiElem.disabled = false;
+                    nappiElem.textContent = sanasto.btnPaivitaTarkastus;
+                }
             } else {
                 throw new Error("Virhe Make-kutsussa");
             }
@@ -688,6 +759,7 @@ if (!Array.isArray(poistetutRivit) ||
 
     // Näytä muokkauspalautteet kyseisen julkaisun yhteydessä, älä sivun yläosassa.
     function naytaJulkaisunIlmoitus(id, viesti, tyyppi) {
+        soloneJulkaisunIlmoitukset.set(String(id), { viesti: viesti, tyyppi: tyyppi || 'success' });
         const alue = document.getElementById('julkaisu-ilmoitus-' + id);
         if (!alue) {
             // Julkaisukortti saattaa poistua automaattisen tietopäivityksen aikana.
@@ -695,7 +767,6 @@ if (!Array.isArray(poistetutRivit) ||
             console.warn('Julkaisukohtainen ilmoitusalue ei ole enää näkyvissä:', id);
             return;
         }
-        soloneJulkaisunIlmoitukset.set(String(id), { viesti: viesti, tyyppi: tyyppi || 'success' });
         alue.textContent = viesti;
         alue.className = 'ilmoitus ' + (tyyppi || 'success');
         alue.style.display = 'block';
@@ -710,6 +781,9 @@ if (!Array.isArray(poistetutRivit) ||
         const card = document.createElement('div');
         // Säilytä julkaisun oma kohdekieli myös profiilia vaihdettaessa.
         card.dataset.kohdekieli = julkaisu.kohdekieli || 'Suomi';
+        // Vertaa AI:n tulosta tietokannasta haettuun tekstiin, ei käyttäjän muokkaamaan kenttään.
+        card.dataset.aiLahtoteksti = String(julkaisu.julkaisuteksti || '');
+        card.dataset.aiLahtotarkastus = String(julkaisu.tarkastusteksti || '');
         
         if (julkaisu.status === 'kasittelyssa' || julkaisu.status === 'julkaistaan') {
             card.className = 'julkaisu-card kasittelyssa';
@@ -940,12 +1014,21 @@ if (!Array.isArray(poistetutRivit) ||
         card.innerHTML = htmlSisalto;
         if (!onHistoria) {
             const tunnus = String(julkaisu.id);
-            const muotoilunLahtoteksti = soloneAiMuotoiluOdottaa.get(tunnus);
-            // Muotoilu valmistui vasta, kun uusi julkaisuteksti näkyy tietokannasta.
-            if (muotoilunLahtoteksti !== undefined &&
-                String(julkaisu.julkaisuteksti || '') !== muotoilunLahtoteksti) {
+            const muotoilu = soloneAiMuotoiluOdottaa.get(tunnus);
+            // Kuittaus ei vielä tarkoita valmistumista. Odota tietokannasta uutta tulosta.
+            if (muotoilu && muotoilu.kuitattu &&
+                (String(julkaisu.julkaisuteksti || '') !== muotoilu.teksti ||
+                 String(julkaisu.tarkastusteksti || '') !== muotoilu.tarkastus)) {
+                clearTimeout(muotoilu.ajastin);
                 soloneAiMuotoiluOdottaa.delete(tunnus);
                 soloneJulkaisunIlmoitukset.delete(tunnus);
+            }
+            if (soloneAiMuotoiluOdottaa.has(tunnus)) {
+                const nappi = card.querySelector('#btn-reformat-' + tunnus);
+                if (nappi) {
+                    nappi.disabled = true;
+                    nappi.textContent = sanasto.formattingInProgress;
+                }
             }
             const tallessa = soloneJulkaisunIlmoitukset.get(tunnus);
             const ilmoitusAlue = card.querySelector('#julkaisu-ilmoitus-' + tunnus);
@@ -963,7 +1046,12 @@ if (!Array.isArray(poistetutRivit) ||
         const profiiliSelect = document.getElementById('profiili-' + id);
         const profiili = profiiliSelect ? profiiliSelect.value : 'Yleinen';
         const reformatNappi = document.getElementById('btn-reformat-' + id);
-        const ennenMuotoilua = document.getElementById('teksti-' + id)?.value || '';
+        const tunnus = String(id);
+        if (soloneAiMuotoiluOdottaa.has(tunnus)) return;
+        const lahtoKortti = document.getElementById('card-' + id);
+        if (!lahtoKortti) return;
+        const muotoilu = { teksti: lahtoKortti.dataset.aiLahtoteksti || '',
+            tarkastus: lahtoKortti.dataset.aiLahtotarkastus || '', kuitattu: false };
         const db = haeSupabaseAsiakas();
         const token = localStorage.getItem('supabase_token');
 
@@ -972,13 +1060,15 @@ if (!Array.isArray(poistetutRivit) ||
             return;
         }
 
+        soloneAiMuotoiluOdottaa.set(tunnus, muotoilu);
+        naytaJulkaisunIlmoitus(id, solonePostSanasto().formattingInProgress, 'success');
         if (reformatNappi) {
             reformatNappi.disabled = true;
             reformatNappi.textContent = solonePostSanasto().formattingInProgress;
         }
 
         try {
-            await fetch(db.url + '/rest/v1/somepostaukset?id=eq.' + id, {
+            const tallennus = await fetch(db.url + '/rest/v1/somepostaukset?id=eq.' + id, {
                 method: 'PATCH',
                 headers: {
                     'apikey': db.key,
@@ -992,6 +1082,8 @@ if (!Array.isArray(poistetutRivit) ||
                     kuva_url: document.querySelector('#card-' + id + ' .kuva-esikatselu')?.src || null
                 })
             });
+
+            if (!tallennus.ok) throw new Error('HTTP ' + tallennus.status);
 
             const cardElem = document.getElementById('card-' + id) || document.querySelector('.julkaisu-card:not(.historia)');
             const kuvaElem = cardElem ? cardElem.querySelector('.kuva-esikatselu') : null;
@@ -1015,22 +1107,47 @@ if (!Array.isArray(poistetutRivit) ||
             });
 
             if (response.ok) {
-                soloneAiMuotoiluOdottaa.set(String(id), ennenMuotoilua);
+                muotoilu.kuitattu = true;
                 naytaJulkaisunIlmoitus(id, solonePostSanasto().notifFormatSent, 'success');
+                // Jos tulos ei muutu, valmistumista ei voi todentaa pelkällä tekstivertailulla.
+                // Älä jätä painiketta pysyvästi lukkoon tai ilmoita onnistumisesta ilman näyttöä.
+                muotoilu.ajastin = setTimeout(function() {
+                    if (soloneAiMuotoiluOdottaa.get(tunnus) !== muotoilu) return;
+                    soloneAiMuotoiluOdottaa.delete(tunnus);
+                    const kieli = localStorage.getItem('solone_kieli') || 'fi';
+                    const viesti = ({
+                        fi: 'AI-muotoilun valmistumista ei voitu vielä vahvistaa. Tarkista julkaisuteksti ennen uutta pyyntöä.',
+                        en: 'AI formatting completion could not yet be confirmed. Check the post text before sending a new request.',
+                        sv: 'Det gick ännu inte att bekräfta att AI-formateringen är klar. Kontrollera inläggstexten innan du skickar en ny begäran.'
+                    })[kieli] || 'AI-muotoilun valmistumista ei voitu vielä vahvistaa. Tarkista julkaisuteksti ennen uutta pyyntöä.';
+                    naytaJulkaisunIlmoitus(id, viesti, 'error');
+                    const nykyinenNappi = document.getElementById('btn-reformat-' + id);
+                    if (nykyinenNappi) {
+                        nykyinenNappi.disabled = false;
+                        nykyinenNappi.textContent = solonePostSanasto().btnMuotoileAi;
+                    }
+                }, 180000);
                 setTimeout(function() { haeValvomonTiedot(); }, 4000);
             } else {
-                naytaJulkaisunIlmoitus(id, solonePostSanasto().formatRequestError, 'error');
-                if (reformatNappi) {
-                    reformatNappi.disabled = false;
-                    reformatNappi.textContent = solonePostSanasto().btnMuotoileAi;
+                soloneAiMuotoiluOdottaa.delete(tunnus);
+                soloneJulkaisunIlmoitukset.delete(tunnus);
+                naytaJulkaisunIlmoitus(id, soloneOnDemoAiKiintio() && response.status === 429
+                    ? solonePostSanasto().demoAiQuotaReached : solonePostSanasto().formatRequestError, 'error');
+                const nykyinenNappi = document.getElementById('btn-reformat-' + id);
+                if (nykyinenNappi) {
+                    nykyinenNappi.disabled = false;
+                    nykyinenNappi.textContent = solonePostSanasto().btnMuotoileAi;
                 }
             }
         } catch (err) {
+            soloneAiMuotoiluOdottaa.delete(tunnus);
+            soloneJulkaisunIlmoitukset.delete(tunnus);
             console.error('Virhe:', err);
             naytaJulkaisunIlmoitus(id, solonePostSanasto().formatNetworkError, 'error');
-            if (reformatNappi) {
-                reformatNappi.disabled = false;
-                reformatNappi.textContent = solonePostSanasto().btnMuotoileAi;
+            const nykyinenNappi = document.getElementById('btn-reformat-' + id);
+            if (nykyinenNappi) {
+                nykyinenNappi.disabled = false;
+                nykyinenNappi.textContent = solonePostSanasto().btnMuotoileAi;
             }
         }
   }

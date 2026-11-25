@@ -539,6 +539,13 @@
           #member-admin-myaccess-content .ma-channel-title { flex-basis:100%; }
           #member-admin-myaccess-content .ma-channel-badges { justify-content:flex-start; margin-left:0; }
         }
+        /* OHJ-05: rajattu ohjelinkkivalikko. */
+        .solone-help-menu { position:relative; color:white; font-size:.8rem; }
+        .solone-help-menu summary { cursor:pointer; padding:6px 10px; border:1px solid #64748b; border-radius:6px; font-weight:600; white-space:nowrap; }
+        .solone-help-menu nav { position:absolute; right:0; top:calc(100% + 6px); z-index:100; width: min(250px, 80vw); background:white; border:1px solid #cbd5e1; border-radius:8px; padding:5px; box-shadow:0 8px 24px rgba(15,23,42,.18); }
+        .solone-help-menu a { display:block; padding:10px; border-radius:5px; color:#1e3a8a; text-decoration:none; text-align:left; }
+        .solone-help-menu a:hover, .solone-help-menu a:focus-visible { background:#eff6ff; text-decoration:underline; }
+        @media(max-width:599px){.solone-help-menu nav{position:static;width:min(250px,72vw);margin-top:6px;}}
     </style>
     <!-- Ulkoinen kielisanasto -->
     <script src="translations.js"></script>
@@ -566,12 +573,22 @@
                     <option value="sv">Svenska</option>
                 </select>
             </div>
+            <details class="solone-help-menu" id="solone-help-menu">
+                <summary data-i18n="helpMenu">Ohjeet</summary>
+                <nav aria-label="Ohjeet">
+                    <a href="https://solone.fi/somevalvomo-v2-ohje.html?lang=fi" target="_blank" rel="noopener noreferrer" data-i18n="helpMonitor" data-help-language="true">Somevalvomon käyttöohje</a>
+                    <a href="https://solone.fi/pika-ohje.html?lang=fi" target="_blank" rel="noopener noreferrer" data-i18n="helpPika" data-help-language="true">Pikan käyttö- ja asennusohje</a>
+                    <a href="https://solone.fi/meta-ohje.html" target="_blank" rel="noopener noreferrer" data-i18n="helpMeta">Sometilien yhdistäminen</a>
+                    <a href="https://solone.fi/sometilien-luominen.html" target="_blank" rel="noopener noreferrer" data-i18n="helpCreate">Sometilien luominen</a>
+                </nav>
+            </details>
             <div id="kayttaja-kortti" class="user-info" style="display:none; border-top:none; padding-top:0;">
                 <span id="kayttaja-email"></span><br>
                 <div style="display: flex; gap: 6px; justify-content: flex-end; margin-top: 8px; flex-wrap: wrap; align-items: center;">
                     <a href="projektit.html" id="linkki-projektit" style="display: none; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); color: white; padding: 6px 12px; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600; align-items: center; gap: 4px;" data-i18n="linkProjektit">📁 Projektit</a>
                     <a href="lisaa_asiakas.html" id="linkki-asiakkaat" style="display: none; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); color: white; padding: 6px 12px; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600; align-items: center; gap: 4px;" data-i18n="linkAsiakkaat">👥 Asiakkaat</a>
                     
+                    <a href="pikasyotto-v2.html" style="display:inline-flex;align-items:center;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);color:white;padding:6px 12px;border-radius:6px;text-decoration:none;font-size:.8rem;font-weight:600;">⚡ Pika</a>
                     <button class="btn-pika" id="nappi-uusi-luonnos" style="padding: 6px 14px; font-size: 0.8rem; width: auto; background-color: #0284c7;" onclick="avaaUusiPostausModaali()" data-i18n="btnUusiLuonnos">➕ Uusi luonnos</button>
                     <button class="btn-testi" style="padding: 6px 12px; font-size: 0.8rem; width: auto; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25);" onclick="avaaAsetuksetModaali()" data-i18n="btnSometilit">⚙️ Sosiaalisen median tilit</button>
                     <button class="btn-testi" style="padding: 6px 12px; font-size: 0.8rem; width: auto; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25);" onclick="avaaTilauksetModaali()" data-i18n="btnTilaukset">📦 Tilaukset</button>
@@ -609,7 +626,12 @@
     <!-- OMA PROFIILI JA ASETUKSET -MODAALI -->
     <div id="profiili-modaali" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:9999; justify-content:center; align-items:center; padding: 15px; box-sizing: border-box;">
         <div style="background:white; border-radius:12px; padding:25px; width:100%; max-width:450px; box-shadow:0 10px 25px rgba(0,0,0,0.2); max-height:90vh; overflow-y:auto; box-sizing: border-box;">
-            <h3 style="margin-top:0; color:var(--text-main); font-size: 1.2rem;" data-i18n="modalProfileTitle">👤 Oma profiili ja asetukset</h3>
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
+                <h3 style="margin-top:0; color:var(--text-main); font-size: 1.2rem;" data-i18n="modalProfileTitle">👤 Oma profiili ja asetukset</h3>
+                <button type="button" onclick="suljeProfiiliModaali()" style="flex:0 0 36px;width:36px;height:36px;display:grid;place-items:center;border:1px solid #cbd5e1;border-radius:8px;background:#f1f5f9;color:var(--text-main);font-size:24px;line-height:1;cursor:pointer;">
+                    <span aria-hidden="true">×</span><span data-i18n="btnClose" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">Sulje</span>
+                </button>
+            </div>
             <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 15px;" data-i18n="modalProfileSub">Muokkaa henkilökohtaisia tietojasi ja ensisijaista kieltäsi.</p>
             
             <div id="profiili-ilmoitus" class="ilmoitus" style="margin-bottom:10px;"></div>
@@ -654,7 +676,7 @@
 
             <div class="nappi-ryhma">
                 <button class="btn-hyvaksy" style="width: 100%;" onclick="tallennaOmaProfiili()" data-i18n="btnSaveProfile">✓ Tallenna tiedot</button>
-                <button type="button" class="btn-ulos" style="color:var(--text-main); border: 1px solid #cbd5e1; background: #f1f5f9; width: 100%;" onclick="suljeProfiiliModaali()" data-i18n="btnCancel">Peruuta</button>
+                <button type="button" class="btn-ulos" style="color:var(--text-main); border: 1px solid #cbd5e1; background: #f1f5f9; width: 100%;" onclick="suljeProfiiliModaali()" data-i18n="btnClose">Sulje</button>
             </div>
         </div>
     </div>
@@ -761,7 +783,7 @@
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                 <label class="field-label" id="label-raw-teksti" data-i18n="lblRawText" style="margin-bottom:0;">Julkaisun aihe / Alkuperäinen teksti (Raw text):</label>
                 <!-- SANELUPAINIKE (KÄYTTÄJÄN LAITTEEN OMA / WEB SPEECH API) -->
-                <button type="button" id="btn-sanelu" class="btn-testi" style="width: auto; padding: 4px 10px; font-size: 0.8rem; background-color: #64748b;" onclick="kaynnistaSanelu()" data-i18n="btnDictation">🎙️ Sanelu (Laite)</button>
+                <button type="button" id="btn-sanelu" class="btn-testi" style="width: auto; padding: 4px 10px; font-size: 0.8rem; background-color: #64748b;" onclick="kaynnistaSanelu()" data-i18n="btnDictation">🎙️ Sanelu</button>
             </div>
             <textarea id="uusi-raw-teksti" class="teksti-alue" placeholder="Kirjoita aihe, ajatus tai luonnos tähän..." data-i18n-placeholder="phRawText" style="min-height:100px;"></textarea>
 
@@ -818,7 +840,7 @@
 
             <!-- UUSI: JULKAISUN KIELI -VALIKKO -->
             <div style="margin-bottom: 15px;">
-                <label class="field-label" data-i18n="lblPublicationLanguage">Julkaisun kieli:</label>
+                <label class="field-label" data-i18n="lblPublicationLanguage">Julkaisukieli:</label>
                 <select id="uusi-kohdekieli" class="valinta-kentta">
                     <option value="Suomi" selected data-i18n="langTargetFinnish">Suomi (oletus)</option>
                     <option value="Alkuperäinen kieli" data-i18n="langTargetOriginal">Alkuperäinen kieli (ei käännöstä)</option>
@@ -1051,7 +1073,7 @@
 </div>
 
 <script src="supabase-client.js"></script>
-<script src="session.js"></script>
+<script src="session.js?v=20261125-4"></script>
 <script>
     
     let nykyinenAsiakastunnus = null;
@@ -1063,7 +1085,7 @@
     let historiaSivu = 0;
     const HISTORIA_SIVUKOKO = 10;
 
-    function vaihdaKieli(kieli) {
+    function vaihdaKieli(kieli, tallenna = true) {
         localStorage.setItem('solone_kieli', kieli);
         document.documentElement.lang = (kieli === 'en') ? 'en' : (kieli === 'sv' ? 'sv' : 'fi');
         paivitaKielet(kieli);
@@ -1071,7 +1093,7 @@
         
         const token = localStorage.getItem('supabase_token');
         const db = haeSupabaseAsiakas();
-        if (token) {
+        if (token && tallenna) {
             fetch(db.url + '/auth/v1/user', {
                 method: 'PUT',
                 headers: {
@@ -1109,6 +1131,14 @@
                 el.placeholder = sanasto[avain];
             }
         });
+        // OHJ-05: välitä käyttöliittymän kieli uusiin käyttöohjeisiin.
+        const ohjeKieli = document.documentElement.lang;
+        document.querySelectorAll('[data-help-language]').forEach(link => {
+            const url = new URL(link.href);
+            url.searchParams.set('lang', ohjeKieli);
+            link.href = url.href;
+        });
+        document.querySelector('#solone-help-menu nav').setAttribute('aria-label', sanasto.helpMenu);
         paivitaMetaTilienKielet(kieli);
         if (typeof paivitaValvomoNakymaKieli === 'function') paivitaValvomoNakymaKieli();
     }
