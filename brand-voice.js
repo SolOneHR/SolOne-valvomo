@@ -41,6 +41,31 @@
     let bvManualDirty = false;
     let bvQuotaSupported = false;
 
+    // LIVE trial metadata only; DEMO retains its existing daily quota behavior.
+    function bvRenderTrialQuota(quota) {
+      let note = document.getElementById('bv-live-trial-quota');
+      if (!quota || quota.period !== 'trial') {
+        if (note) note.hidden = true;
+        return;
+      }
+      if (!note) {
+        note = document.createElement('p');
+        note.id = 'bv-live-trial-quota';
+        note.className = 'bv-note';
+        note.setAttribute('role', 'status');
+        document.getElementById('bv-context-guide').insertAdjacentElement('afterend', note);
+      }
+      const lang = localStorage.getItem('solone_kieli') || 'fi';
+      const messages = {
+        fi: ['Brändiäänen aloituksia jäljellä: ', 'Kokeilujakson aloituskiintiö on täynnä. Voit jatkaa jo aloitettua AI-keskustelua ja hyväksyä luonnoksen kokeilujakson loppuun asti. Siirry maksulliseen SolOne-tilaukseen, jos haluat aloittaa uusia brändiääniluonnoksia.'],
+        en: ['Brand voice starts remaining: ', 'Your trial start allowance is exhausted. You can continue an existing AI conversation and approve the draft until your trial ends. Switch to a paid SolOne subscription to start new brand voice drafts.'],
+        sv: ['Återstående starter för varumärkesröst: ', 'Provperiodens starter är slut. Du kan fortsätta ett påbörjat AI-samtal och godkänna utkastet tills provperioden slutar. Byt till en betald SolOne-prenumeration för att starta nya utkast.']
+      };
+      const copy = messages[lang] || messages.fi;
+      note.textContent = copy[0] + quota.remaining + ' / ' + quota.limit + (quota.allowed ? '' : '. ' + copy[1]);
+      note.hidden = false;
+    }
+
     function bvText(key) {
       const lang = localStorage.getItem('solone_kieli') || 'fi';
       return (tekstit[lang] && tekstit[lang][key]) || tekstit.fi[key] || key;
@@ -76,9 +101,10 @@
           'Authorization': 'Bearer ' + token,
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ action, sometili_id: bvAccountId, ...extra })
+        body: JSON.stringify({ action, sometili_id: bvAccountId, ...extra, language: localStorage.getItem('solone_kieli') || 'fi' })
       });
       const data = await response.json().catch(() => ({}));
+      if (Object.prototype.hasOwnProperty.call(data, 'start_quota')) bvRenderTrialQuota(data.start_quota);
       if (!response.ok || data.success === false) {
         throw new Error(data.error || ('HTTP ' + response.status));
       }
@@ -241,6 +267,7 @@
       bvDraft = null;
       bvActivePrompt = '';
       bvQuotaSupported = false;
+      bvRenderTrialQuota(null);
       bvPeruTekstimuokkaus();
       bvAnswers = Array(8).fill('');
       bvStep = 0;

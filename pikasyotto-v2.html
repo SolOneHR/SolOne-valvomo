@@ -264,6 +264,14 @@
             justify-content: space-between;
         }
 
+        /* K14 v1.4: read-only metadata, no change to posting controls. */
+        .pika-card-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 8px 12px; margin-bottom: 12px; font-size: .85rem; }
+        .pika-card-meta > div { min-width: 0; overflow-wrap: anywhere; }
+        .pika-card-meta .pika-meta-account { grid-column: 1 / -1; color: var(--text-main); font-weight: 600; }
+        .pika-card-meta .pika-meta-label { display: block; color: var(--text-muted); font-size: .75rem; margin-bottom: 3px; }
+        .pika-card-meta .pika-meta-value { font-weight: 600; color: var(--text-main); }
+        .pika-card-monitor { display: inline-block; color: var(--primary); font-size: .75rem; margin: 0 0 6px; }
+
         .tilamerkinta {
             display: inline-block;
             background-color: var(--success);
@@ -338,7 +346,7 @@
     <div id="pwa-paasisalto" style="display:none;">
         <div class="tab-nav">
             <button class="tab-btn active" data-pika-key="tabEntry" id="tab-btn-syotto" onclick="vaihdaTab('syotto')">⚡ Pikasyöttö</button>
-            <button class="tab-btn" id="tab-btn-odottavat" onclick="vaihdaTab('odottavat')"><span data-pika-key="tabPending">📋 Odottavat</span> <span id="odottavat-badge"></span></button>
+            <button class="tab-btn" id="tab-btn-odottavat" onclick="vaihdaTab('odottavat')"><span data-pika-key="tabPending">📋 Pikajulkaisu</span> <span id="odottavat-badge"></span></button>
             <button class="tab-btn" data-pika-key="tabSubscription" id="tab-btn-tilaus" onclick="vaihdaTab('tilaus')">📦 Tilaus</button>
         </div>
 
@@ -358,13 +366,14 @@
                 <img id="kuva-preview" class="file-preview" alt="Kuvaesikatselu">
 
                 <!-- Kehitysversion asiakkuusvalinta; ladataan palvelimelta tunnistettu my_access. -->
-                <label for="pika-asiakkuus" data-pika-key="workingAccount">Valittu asiakkuus:</label>
-                <select id="pika-asiakkuus" class="input-field" onchange="vaihdaPikaAsiakkuus(this.value)"><option value="">Haetaan asiakkuuksia...</option></select>
+                <label for="pika-asiakkuus" data-pika-key="workingAccount" hidden style="display:none">Valittu asiakkuus:</label>
+                <select id="pika-asiakkuus" class="input-field" hidden style="display:none" onchange="vaihdaPikaAsiakkuus(this.value)"><option value="">Haetaan asiakkuuksia...</option></select>
                 <!-- SOMETILIN VALINTA -->
                 <label data-pika-key="chooseAccount">🌐 Valitse Sometili / Sivu:</label>
                 <select id="kentta-sometili" class="input-field" onchange="paivitaKanavatValitulleTilille()">
                     <option value="">Haetaan tilejä...</option>
                 </select>
+                <div id="pwa-live-ai-kiintio-syotto" role="status" aria-live="polite" hidden style="margin-bottom:12px;padding:10px;border:1px solid #cbd5e1;border-radius:7px;"></div>
 
                 <label data-pika-key="inputLabel">✏️ Kirjoita tai sanele julkaisun aihe</label>
                 <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
@@ -383,7 +392,7 @@
                 <div class="grid-2">
                     <div>
                         <label data-pika-key="channel">Kohdekanava:</label>
-                        <select id="kentta-kanava" class="input-field">
+                        <select id="kentta-kanava" class="input-field" onchange="if(!pikaWebCodes[this.value])pikaWebStatus('')">
                             <option value="FB_IG" selected>Meta (FB & IG)</option>
                             <option value="FB_IG_LI" data-pika-key="allChannels">Kaikki (FB/IG/LI)</option>
                             <option value="LI" data-pika-key="onlyLi">Vain LinkedIn</option>
@@ -405,6 +414,7 @@
                     </div>
                 </div>
 
+                <div id="pika-web-status" role="status" aria-live="polite" class="banner-msg"></div>
                 <button class="btn-action btn-save" data-pika-key="savePost" id="btn-tallenna-kentta" onclick="lahetaKenttaSyotto()">
                     🚀 Tallenna kentältä
                 </button>
@@ -421,6 +431,7 @@
             <div class="card">
                 <h3 data-pika-key="mySubscriptions" style="margin-top:0; font-size:1.1rem; color:var(--text-main);">📦 Omat tilaukset</h3>
                 <p data-pika-key="subscriptionHelp" style="font-size:0.85rem; color:var(--text-muted); margin-bottom:15px;">Voimassa olevat tilaukset ja jaksot.</p>
+                <div id="pwa-live-ai-kiintio" role="status" aria-live="polite" hidden style="margin-bottom:12px;padding:10px;border:1px solid #cbd5e1;border-radius:7px;"></div>
                 <div id="pwa-tilaus-lista">Ladataan tilauksia...</div>
             </div>
         </div>
@@ -435,17 +446,102 @@
     let kayttajanKaikkiTilit = [];
     let pikaAsiakkuudet = [];
     let pikaValittuAsiakkuus = null;
-    function pikaOnJaettu() {return pikaValittuAsiakkuus?.rooli === 'alikayttaja';}
+    function pikaJaettuKohde(id){return pikaAsiakkuudet.find(a=>a.rooli==='alikayttaja'&&(a.channels||[]).some(c=>String(c.sometili_id)===String(id)))||null;}
+    function pikaOnJaettu(id=document.getElementById('kentta-sometili')?.value) {return Boolean(pikaJaettuKohde(id));}
+    function pikaJaetutTilit(){const map=new Map();for(const a of pikaAsiakkuudet.filter(a=>a.rooli==='alikayttaja'))for(const c of a.channels||[]){if(!['facebook','instagram','linkedin','website'].includes(c.kanava)||!(c.saa_luonnostella||c.saa_julkaista))continue;const key=String(c.sometili_id);if(!map.has(key))map.set(key,{id:c.sometili_id,sivun_nimi:c.nimi||a.nimi,pikaKanavat:[],jaettu_asiakas_id:a.asiakas_id,aktiivinen:true});map.get(key).pikaKanavat.push(c.kanava);}return [...map.values()];}
+    const pikaLiveQuotaWords={
+        fi:{loading:'Tarkistetaan AI-kiintiötä…',left:'AI-julkaisumuotoiluja jäljellä',full:'30 AI-muotoilun kokeilukiintiö on käytetty.',paid:'Siirry maksulliseen tilaukseen Tilaus-näkymässä.'},
+        en:{loading:'Checking AI allowance…',left:'AI post formatting uses remaining',full:'The 30-use trial AI formatting allowance is exhausted.',paid:'Go to Subscriptions to choose a paid plan.'},
+        sv:{loading:'Kontrollerar AI-kvoten…',left:'Återstående AI-formateringar',full:'Provperiodens 30 AI-formateringar är förbrukade.',paid:'Gå till Abonnemang för att välja ett betalabonnemang.'}
+    };
+    const pikaQuotaCache=new Map();
+    const pikaQuotaPending=new Map();
+    let pikaQuotaSession=null,pikaTallennusKaynnissa=false,pikaSyotonKiintioLukittu=false;
+    function pikaQuotaSessionCheck(){const token=localStorage.getItem('supabase_token');if(pikaQuotaSession!==token){pikaQuotaCache.clear();pikaQuotaPending.clear();pikaQuotaSession=token;}return token;}
+    function pikaPaivitaTallennusNappi(){const b=document.getElementById('btn-tallenna-kentta');if(b){b.disabled=pikaTallennusKaynnissa||pikaSyotonKiintioLukittu;b.style.opacity=pikaSyotonKiintioLukittu?'.5':'';b.title=pikaSyotonKiintioLukittu?(document.getElementById('pwa-live-ai-kiintio-syotto')?.textContent||''):'';}}
+    function pikaQuotaMessage(){const t=pikaLiveQuotaWords[localStorage.getItem('solone_kieli')]||pikaLiveQuotaWords.fi;return t.full+' '+t.paid;}
+    function pikaKorjausSanasto(){return ({fi:{channel:'Valitse yhdistetty ja sallittu julkaisukanava.',check:'AI-kiintiön tarkistus epäonnistui. Yritä uudelleen.',personal:'SolOne Personal (14 päivää)',tekij:'SolOne Tekijä (14 päivää)',trial:'Maksuton kokeilu'},en:{channel:'Select a connected and permitted channel.',check:'Could not check the AI allowance. Try again.',personal:'SolOne Personal (14 days)',tekij:'SolOne Tekijä (14 days)',trial:'Free trial'},sv:{channel:'Välj en ansluten och tillåten kanal.',check:'AI-kvoten kunde inte kontrolleras. Försök igen.',personal:'SolOne Personal (14 dagar)',tekij:'SolOne Tekijä (14 dagar)',trial:'Kostnadsfri provperiod'}})[localStorage.getItem('solone_kieli')]||({channel:'Valitse yhdistetty ja sallittu julkaisukanava.',check:'AI-kiintiön tarkistus epäonnistui. Yritä uudelleen.',personal:'SolOne Personal (14 päivää)',tekij:'SolOne Tekijä (14 päivää)',trial:'Maksuton kokeilu'});}
+    async function pikaHaeKiintio(id,fresh=false){
+        if(location.origin==='https://demo.solone.fi')return {trial:false};
+        if(!id)throw new Error(pikaKorjausSanasto().channel);
+        const token=pikaQuotaSessionCheck(),key=String(id),cached=pikaQuotaCache.get(key);
+        if(!fresh&&cached&&Date.now()-cached.at<10000)return cached.data;
+        if(pikaQuotaPending.has(key))return pikaQuotaPending.get(key);
+        const job=(async()=>{const data=await pikaEdge('make-proxy-v2',{action:'ai-quota-status',sometili_id:String(id)});if(typeof data.trial!=='boolean'||(data.trial&&typeof data.exhausted!=='boolean')||token!==localStorage.getItem('supabase_token'))throw new Error(pikaKorjausSanasto().check);pikaQuotaCache.set(key,{data,at:Date.now()});return data;})();
+        pikaQuotaPending.set(key,job);try{return await job;}finally{if(pikaQuotaPending.get(key)===job)pikaQuotaPending.delete(key);}
+    }
+    async function pikaTarkistaAi(id){
+        try{const q=await pikaHaeKiintio(id,true);if(!q.trial||!q.exhausted)return true;naytaIlmoitus(pikaQuotaMessage(),'banner-error');if(document.getElementById('kentta-sometili')?.value===String(id)){pikaSyotonKiintioLukittu=true;pikaNaytaKiintio(q);pikaPaivitaTallennusNappi();}}
+        catch(e){naytaIlmoitus(pikaKorjausSanasto().check,'banner-error');}return false;
+    }
+    function pikaKanavaSallittu(tili,kanava){
+        if(pikaWebCodes[kanava])return pikaWebAllowed(tili?.id,kanava);
+        const parts={FB:['facebook'],IG:['instagram'],LI:['linkedin'],FB_IG:['facebook','instagram'],FB_IG_LI:['facebook','instagram','linkedin'],FACEBOOK:['facebook'],INSTAGRAM:['instagram'],LINKEDIN:['linkedin'],MOLEMMAT:['facebook','instagram']}[String(kanava||'').toUpperCase()];
+        if(!tili||tili.aktiivinen===false||!parts)return false;
+        if(tili.jaettu_asiakas_id)return parts.length===1&&parts.every(c=>tili.pikaKanavat?.includes(c));
+        const fields={facebook:'fb_page_id',instagram:'ig_account_id',linkedin:'linkedin_org_id'};
+        return parts.every(c=>Boolean(tili[fields[c]]));
+    }
+    let pikaLiveQuotaRequest=0;
+    function pikaNaytaKiintio(q,message='',target='pwa-live-ai-kiintio-syotto',checking=false){
+        const nodes=[document.getElementById(target)].filter(Boolean);
+        const t=pikaLiveQuotaWords[localStorage.getItem('solone_kieli')]||pikaLiveQuotaWords.fi;
+        const text=message||(q?.trial?t.left+': '+q.remaining+' / '+q.limit+(q.exhausted?' · '+t.full+' '+t.paid:''):'');
+        for(const node of nodes){node.textContent=text;node.hidden=!text;node.style.display=text?'block':'none';node.style.background=q?.exhausted||(message&&!checking)?'#fef2f2':'#eff6ff';node.style.color=q?.exhausted||(message&&!checking)?'#991b1b':'#1e3a8a';}
+    }
+    async function pikaPaivitaLiveKiintio(){
+        const nonce=++pikaLiveQuotaRequest;
+        if(location.origin==='https://demo.solone.fi')return;
+        const sometili=document.getElementById('kentta-sometili')?.value;
+        const email=localStorage.getItem('user_email');
+        const current=()=>nonce===pikaLiveQuotaRequest&&document.getElementById('kentta-sometili')?.value===sometili&&email===localStorage.getItem('user_email');
+        pikaSyotonKiintioLukittu=true;
+        if(!sometili||!email||!localStorage.getItem('supabase_token')){pikaNaytaKiintio(null);pikaPaivitaTallennusNappi();return;}
+        pikaQuotaSessionCheck();const cached=pikaQuotaCache.get(String(sometili))?.data;
+        const words=pikaLiveQuotaWords[localStorage.getItem('solone_kieli')]||pikaLiveQuotaWords.fi;
+        if(cached?.trial)pikaNaytaKiintio(cached);
+        else if(cached)pikaNaytaKiintio(cached);
+        else pikaNaytaKiintio(null,words.loading,'pwa-live-ai-kiintio-syotto',true);
+        pikaPaivitaTallennusNappi();
+        const token=localStorage.getItem('supabase_token');
+        try{
+            let data;
+            try{data=await pikaHaeKiintio(sometili,true);}
+            catch(error){
+                // Jos saman istunnon JWT vaihtui kesken lukupyynnön, tarkista kerran uudella tunnisteella.
+                if(!current()||!localStorage.getItem('supabase_token')||token===localStorage.getItem('supabase_token'))throw error;
+                data=await pikaHaeKiintio(sometili,true);
+            }
+            if(!current())return;
+            pikaSyotonKiintioLukittu=Boolean(data.trial&&data.exhausted);pikaNaytaKiintio(data);pikaPaivitaTallennusNappi();
+        }catch{if(current()){pikaNaytaKiintio(null,pikaKorjausSanasto().check);pikaPaivitaTallennusNappi();}}
+    }
+    function pikaLiveAiViesti(code, recovered) {
+        const k = localStorage.getItem('solone_kieli') || 'fi';
+        const texts = {
+            fi: ['Kokeilujakson AI-muotoilukiintiö ei ole käytettävissä.','Asiakkuudella ei ole voimassa olevaa tilausta.','AI-kiintiön tarkistus epäonnistui.',' Luonnos tallennettiin ja voit muokata sitä käsin.',' Luonnos tallennettiin, mutta sen muokattavaa tilaa ei voitu vahvistaa. Tarkista luonnos ennen uutta tallennusta.'],
+            en: ['The trial AI formatting allowance is unavailable.','The account has no valid subscription.','The AI allowance could not be checked.',' The draft was saved and can be edited manually.',' The draft was saved, but its editable state could not be confirmed. Check the draft before saving again.'],
+            sv: ['Provperiodens AI-kvot är inte tillgänglig.','Kundkontot har inget giltigt abonnemang.','AI-kvoten kunde inte kontrolleras.',' Utkastet sparades och kan redigeras manuellt.',' Utkastet sparades, men redigeringsläget kunde inte bekräftas. Kontrollera utkastet innan du sparar igen.']
+        };
+        const i = ['LIVE_AI_QUOTA_BLOCKED','LIVE_AI_NO_ACTIVE_ORDER','LIVE_AI_QUOTA_CHECK_FAILED'].indexOf(code);
+        if (i < 0) return null;
+        const t = texts[k] || texts.fi;
+        return t[i] + (recovered === true ? t[3] : recovered === false ? t[4] : '');
+    }
+
     async function pikaEdge(nimi,payload) {
         const token=localStorage.getItem('supabase_token');
         const res=await fetch(`${SUPABASE_URL}/functions/v1/${nimi}`,{method:'POST',
             headers:{apikey:ANON_KEY,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(payload)});
         const data=await res.json().catch(()=>({}));
-        if(!res.ok)throw new Error(data.error||`${nimi}: HTTP ${res.status}`);
+        if(!res.ok)throw new Error(pikaLiveAiViesti(data.code)||data.error||`${nimi}: HTTP ${res.status}`);
         return data;
     }
     async function lataaPikaAsiakkuudet(){
+        pikaAsiakkuudet=[];pikaValittuAsiakkuus=null;
+        const token=localStorage.getItem('supabase_token');
         const res=await pikaEdge('member-admin',{action:'my_access'});
+        if(token!==localStorage.getItem('supabase_token'))return;
         pikaAsiakkuudet=Array.isArray(res.accounts)?res.accounts:[];
         const sel=document.getElementById('pika-asiakkuus');sel.replaceChildren();
         for(const a of pikaAsiakkuudet){const opt=document.createElement('option');opt.value=a.asiakas_id;opt.textContent=a.nimi||a.asiakas_id;sel.appendChild(opt);}
@@ -463,8 +559,10 @@
         if(document.getElementById('nakyma-odottavat').style.display!=='none')await lataaOdottavatJulkaisut();
     }
     async function pikaValtuutetutLuonnokset(action,extra={}){
-        if(!pikaValittuAsiakkuus?.asiakas_id)throw new Error('Valitse asiakkuus');
-        return pikaEdge('shared-drafts',{action,asiakas_id:pikaValittuAsiakkuus.asiakas_id,...extra});
+        const id=extra.sometili_id||document.getElementById('kortti-'+extra.id)?.dataset.aiSometili;
+        const ctx=pikaJaettuKohde(id);
+        if(!ctx?.asiakas_id)throw new Error(pikaKorjausSanasto().channel);
+        return pikaEdge('shared-drafts',{action,asiakas_id:ctx.asiakas_id,...extra});
     }
 
 
@@ -474,9 +572,39 @@
         en: {languageUi:'Interface language', inputLabel:'✏️ Write or dictate your post topic', inputPlaceholder:'Write or dictate a short description...', targetLanguage:'Publication language', startDictation:'🎙️ Dictate', stopDictation:'■ Stop dictation', listening:'Listening…', reviewTitle:'Review text in your language', reviewButton:'🔄 Update from review text', updating:'Updating…', original:'Original language (no translation)', languageAuto:'Speech recognition uses your device language.', reviewError:'Review update failed: ', reviewSent:'Revision sent for AI formatting.'},
         sv: {languageUi:'Gränssnittets språk', inputLabel:'✏️ Skriv eller diktera inläggets ämne', inputPlaceholder:'Skriv eller diktera en kort beskrivning...', targetLanguage:'Publiceringsspråk', startDictation:'🎙️ Diktera', stopDictation:'■ Avsluta diktering', listening:'Lyssnar…', reviewTitle:'Granskningstext på ditt språk', reviewButton:'🔄 Uppdatera utifrån granskningen', updating:'Uppdaterar…', original:'Originalspråk (ingen översättning)', languageAuto:'Taligenkänning använder enhetens språk.', reviewError:'Granskningen kunde inte uppdateras: ', reviewSent:'Ändringen skickades till AI-formatering.'}
     };
-    Object.assign(pikaTekstit.fi, {helpGuide:"Pikan käyttö- ja asennusohje", workingAccount:'Valittu asiakkuus:', logout:'Poistu', monitor:'🖥️ Somevalvomo ↗', loginTitle:'Kirjaudu pikasyöttöön', loginHelp:'Kirjaudu kerran samoilla Somevalvomon tunnuksillasi.', email:'Sähköposti:', password:'Salasana:', emailPlaceholder:'sähköpostiosoite', passwordPlaceholder:'Salasana', login:'Kirjaudu sisään', tabEntry:'⚡ Pikasyöttö', tabPending:'📋 Odottavat', tabSubscription:'📦 Tilaus', attachPicture:'📷 Liitä kuva:', takePicture:'📸 Ota kuva', gallery:'🖼️ Galleriasta', chooseAccount:'🌐 Valitse Sometili / Sivu:', channel:'Kohdekanava:', profile:'Profiili:', savePost:'🚀 Tallenna kentältä', mySubscriptions:'📦 Omat tilaukset', subscriptionHelp:'Voimassa olevat tilaukset ja jaksot.', langFi:'Suomi', langEn:'Englanti', langSv:'Ruotsi', allChannels:'Kaikki (FB/IG/LI)', onlyLi:'Vain LinkedIn', onlyFb:'Vain FB', onlyIg:'Vain IG', general:'Yleinen', creator:'Somesisällöntuottaja', community:'Yhdistys/yhteisö', blog:'Blogi', keepText:'✨ Säilytä teksti (vain emojit & tagit)', notLogged:'Ei kirjautunut', noAccounts:'Ei kytkettyjä sometilejä', openMonitor:'Avaa Somevalvomossa ↗', postText:'Julkaisuteksti:', publishNow:'🚀 Julkaise heti', reject:'✕ Hylkää'});
-    Object.assign(pikaTekstit.en, {helpGuide:"Pika user and installation guide", workingAccount:'Selected account:', logout:'Sign out', monitor:'🖥️ Dashboard ↗', loginTitle:'Sign in to Pika', loginHelp:'Use the same credentials as your Somevalvomo dashboard.', email:'Email:', password:'Password:', emailPlaceholder:'Email address', passwordPlaceholder:'Password', login:'Sign in', tabEntry:'⚡ Quick entry', tabPending:'📋 Pending', tabSubscription:'📦 Subscription', attachPicture:'📷 Attach photo:', takePicture:'📸 Take photo', gallery:'🖼️ Gallery', chooseAccount:'🌐 Select social account / Page:', channel:'Target channel:', profile:'Style:', savePost:'🚀 Save draft', mySubscriptions:'📦 My subscriptions', subscriptionHelp:'Active subscriptions and periods.', langFi:'Finnish', langEn:'English', langSv:'Swedish', allChannels:'All (FB/IG/LI)', onlyLi:'LinkedIn only', onlyFb:'Facebook only', onlyIg:'Instagram only', general:'General', creator:'Content creator', community:'Association/community', blog:'Blog', keepText:'✨ Keep original text (emojis and tags only)', notLogged:'Not signed in', noAccounts:'No connected accounts', openMonitor:'Open dashboard ↗', postText:'Post text:', publishNow:'🚀 Publish now', reject:'✕ Reject'});
-    Object.assign(pikaTekstit.sv, {helpGuide:"Användar- och installationsguide för Pika", workingAccount:'Valt kundkonto:', logout:'Logga ut', monitor:'🖥️ Kontrollpanel ↗', loginTitle:'Logga in i Pika', loginHelp:'Använd samma inloggning som i Somevalvomo.', email:'E-post:', password:'Lösenord:', emailPlaceholder:'E-postadress', passwordPlaceholder:'Lösenord', login:'Logga in', tabEntry:'⚡ Snabbinmatning', tabPending:'📋 Väntande', tabSubscription:'📦 Abonnemang', attachPicture:'📷 Lägg till bild:', takePicture:'📸 Ta bild', gallery:'🖼️ Galleri', chooseAccount:'🌐 Välj konto / sida:', channel:'Målkanal:', profile:'Stil:', savePost:'🚀 Spara utkast', mySubscriptions:'📦 Mina abonnemang', subscriptionHelp:'Aktiva abonnemang och perioder.', langFi:'Finska', langEn:'Engelska', langSv:'Svenska', allChannels:'Alla (FB/IG/LI)', onlyLi:'Endast LinkedIn', onlyFb:'Endast Facebook', onlyIg:'Endast Instagram', general:'Allmän', creator:'Innehållsskapare', community:'Förening/gemenskap', blog:'Blogg', keepText:'✨ Behåll texten (endast emojier och taggar)', notLogged:'Inte inloggad', noAccounts:'Inga anslutna konton', openMonitor:'Öppna kontrollpanelen ↗', postText:'Inläggstext:', publishNow:'🚀 Publicera nu', reject:'✕ Avvisa'});
+    Object.assign(pikaTekstit.fi, {helpGuide:"Pikan käyttö- ja asennusohje", workingAccount:'Valittu asiakkuus:', logout:'Poistu', monitor:'🖥️ Somevalvomo ↗', loginTitle:'Kirjaudu pikasyöttöön', loginHelp:'Kirjaudu kerran samoilla Somevalvomon tunnuksillasi.', email:'Sähköposti:', password:'Salasana:', emailPlaceholder:'sähköpostiosoite', passwordPlaceholder:'Salasana', login:'Kirjaudu sisään', tabEntry:'⚡ Pikasyöttö', tabPending:'📋 Pikajulkaisu', tabSubscription:'📦 Tilaus', attachPicture:'📷 Liitä kuva:', takePicture:'📸 Ota kuva', gallery:'🖼️ Galleriasta', chooseAccount:'🌐 Valitse Sometili / Sivu:', channel:'Kohdekanava:', profile:'Profiili:', savePost:'🚀 Tallenna kentältä', mySubscriptions:'📦 Omat tilaukset', subscriptionHelp:'Voimassa olevat tilaukset ja jaksot.', langFi:'Suomi', langEn:'Englanti', langSv:'Ruotsi', allChannels:'Kaikki (FB/IG/LI)', onlyLi:'Vain LinkedIn', onlyFb:'Vain FB', onlyIg:'Vain IG', general:'Yleinen', creator:'Somesisällöntuottaja', community:'Yhdistys/yhteisö', blog:'Blogi', keepText:'✨ Säilytä teksti (vain emojit & tagit)', notLogged:'Ei kirjautunut', noAccounts:'Ei kytkettyjä sometilejä', openMonitor:'Avaa Somevalvomossa ↗', postText:'Julkaisuteksti:', publishNow:'🚀 Julkaise heti', reject:'✕ Hylkää'});
+    Object.assign(pikaTekstit.en, {helpGuide:"Pika user and installation guide", workingAccount:'Selected account:', logout:'Sign out', monitor:'🖥️ Dashboard ↗', loginTitle:'Sign in to Pika', loginHelp:'Use the same credentials as your Somevalvomo dashboard.', email:'Email:', password:'Password:', emailPlaceholder:'Email address', passwordPlaceholder:'Password', login:'Sign in', tabEntry:'⚡ Quick entry', tabPending:'📋 Quick publish', tabSubscription:'📦 Subscription', attachPicture:'📷 Attach photo:', takePicture:'📸 Take photo', gallery:'🖼️ Gallery', chooseAccount:'🌐 Select social account / Page:', channel:'Target channel:', profile:'Style:', savePost:'🚀 Save draft', mySubscriptions:'📦 My subscriptions', subscriptionHelp:'Active subscriptions and periods.', langFi:'Finnish', langEn:'English', langSv:'Swedish', allChannels:'All (FB/IG/LI)', onlyLi:'LinkedIn only', onlyFb:'Facebook only', onlyIg:'Instagram only', general:'General', creator:'Content creator', community:'Association/community', blog:'Blog', keepText:'✨ Keep original text (emojis and tags only)', notLogged:'Not signed in', noAccounts:'No connected accounts', openMonitor:'Open dashboard ↗', postText:'Post text:', publishNow:'🚀 Publish now', reject:'✕ Reject'});
+    Object.assign(pikaTekstit.sv, {helpGuide:"Användar- och installationsguide för Pika", workingAccount:'Valt kundkonto:', logout:'Logga ut', monitor:'🖥️ Kontrollpanel ↗', loginTitle:'Logga in i Pika', loginHelp:'Använd samma inloggning som i Somevalvomo.', email:'E-post:', password:'Lösenord:', emailPlaceholder:'E-postadress', passwordPlaceholder:'Lösenord', login:'Logga in', tabEntry:'⚡ Snabbinmatning', tabPending:'📋 Snabbpublicering', tabSubscription:'📦 Abonnemang', attachPicture:'📷 Lägg till bild:', takePicture:'📸 Ta bild', gallery:'🖼️ Galleri', chooseAccount:'🌐 Välj konto / sida:', channel:'Målkanal:', profile:'Stil:', savePost:'🚀 Spara utkast', mySubscriptions:'📦 Mina abonnemang', subscriptionHelp:'Aktiva abonnemang och perioder.', langFi:'Finska', langEn:'Engelska', langSv:'Svenska', allChannels:'Alla (FB/IG/LI)', onlyLi:'Endast LinkedIn', onlyFb:'Endast Facebook', onlyIg:'Endast Instagram', general:'Allmän', creator:'Innehållsskapare', community:'Förening/gemenskap', blog:'Blogg', keepText:'✨ Behåll texten (endast emojier och taggar)', notLogged:'Inte inloggad', noAccounts:'Inga anslutna konton', openMonitor:'Öppna kontrollpanelen ↗', postText:'Inläggstext:', publishNow:'🚀 Publicera nu', reject:'✕ Avvisa'});
+    Object.assign(pikaTekstit.fi, {"webWEB": "Vain verkkosivu", "webFB_WEB": "Facebook + verkkosivu", "webIG_WEB": "Instagram + verkkosivu", "webFB_IG_WEB": "Facebook + Instagram + verkkosivu", "webNeed": "Verkkoluonnos vaatii kuvan ja tekstin.", "webFormatting": "Muotoillaan verkkosisältöä…", "webSocial": "Muotoillaan somejulkaisua…", "webSaved": "Luonnos tallennettu. Tarkista Somevalvomossa.", "webError": "Verkkoluonnoksen käsittely jäi epäselväksi. Tarkista Somevalvomo ennen uutta pyyntöä."});
+    Object.assign(pikaTekstit.en, {"webWEB": "Website only", "webFB_WEB": "Facebook + website", "webIG_WEB": "Instagram + website", "webFB_IG_WEB": "Facebook + Instagram + website", "webNeed": "A website draft needs an image and text.", "webFormatting": "Formatting website content…", "webSocial": "Formatting social post…", "webSaved": "Draft saved. Review in the dashboard.", "webError": "Website draft outcome is uncertain. Check the dashboard before retrying."});
+    Object.assign(pikaTekstit.sv, {"webWEB": "Endast webbplats", "webFB_WEB": "Facebook + webbplats", "webIG_WEB": "Instagram + webbplats", "webFB_IG_WEB": "Facebook + Instagram + webbplats", "webNeed": "Webbutkast behöver bild och text.", "webFormatting": "Formaterar webbinnehåll…", "webSocial": "Formaterar inlägget…", "webSaved": "Utkast sparat. Granska i kontrollpanelen.", "webError": "Webbutkastets resultat är oklart. Kontrollera kontrollpanelen före nytt försök."});
+    // K14 v1.4: card display only; never change stored channel/profile values.
+    Object.assign(pikaTekstit.fi,{cardProfile:'Julkaisuprofiili:',cardOwnStyle:'Oma tyyli (Brändiprofiili)',cardUnknown:'Ei tiedossa',cardWebsite:'verkkosivu',cardJoin:' ja ',cardLoading:'Ladataan luonnoksia…',cardEmpty:'Ei pikajulkaisuja.'});
+    Object.assign(pikaTekstit.en,{cardProfile:'Publication style:',cardOwnStyle:'Own Style (Brand Profile)',cardUnknown:'Unknown',cardWebsite:'website',cardJoin:' and ',cardLoading:'Loading drafts…',cardEmpty:'No posts for quick publishing.'});
+    Object.assign(pikaTekstit.sv,{cardProfile:'Publiceringsprofil:',cardOwnStyle:'Egen stil (Varumärkesprofil)',cardUnknown:'Okänd',cardWebsite:'webbplats',cardJoin:' och ',cardLoading:'Laddar utkast…',cardEmpty:'Inga inlägg för snabbpublicering.'});
+    function pikaKortinKanava(code){
+        const t=pikaSanasto();
+        const aliases={FACEBOOK:'FB',INSTAGRAM:'IG',LINKEDIN:'LI',MOLEMMAT:'FB_IG'};
+        const key=String(code??'').trim().toUpperCase();
+        const normalized=aliases[key]||key;
+        if(normalized==='WEB')return t.webWEB;
+        const valid=['FB','IG','LI','FB_IG','FB_LI','IG_LI','FB_IG_LI','FB_WEB','IG_WEB','FB_IG_WEB'];
+        if(!valid.includes(normalized))return t.cardUnknown;
+        const names={FB:'Facebook',IG:'Instagram',LI:'LinkedIn',WEB:t.cardWebsite};
+        const parts=normalized.split('_').map(k=>names[k]);
+        return parts.length>1?parts.slice(0,-1).join(', ')+t.cardJoin+parts.at(-1):parts[0];
+    }
+    function pikaKortinProfiili(value){
+        const t=pikaSanasto(), profile=String(value??'').trim();
+        if(!profile)return t.cardUnknown;
+        if(profile==='Oma tyyli')return t.cardOwnStyle;
+        const option=Array.from(document.getElementById('kentta-profiili').options).find(o=>o.value===profile);
+        return option?.dataset.pikaKey&&t[option.dataset.pikaKey]?t[option.dataset.pikaKey]:profile;
+    }
+    function pikaKortinMeta(item){
+        const channel=item.target_channel??'',profile=item.julkaisuprofiili||item.profile_id||'';
+        return `<div class="pika-card-meta"><div class="pika-meta-account">${pikaEscape(item.sivun_nimi||'')}</div><div><span class="pika-meta-label" data-pika-key="channel">${pikaEscape(pikaSanasto().channel)}</span><span class="pika-meta-value" data-pika-card-channel="${pikaEscape(channel)}">${pikaEscape(pikaKortinKanava(channel))}</span></div><div><span class="pika-meta-label" data-pika-key="cardProfile">${pikaEscape(pikaSanasto().cardProfile)}</span><span class="pika-meta-value" data-pika-card-profile="${pikaEscape(profile)}">${pikaEscape(pikaKortinProfiili(profile))}</span></div></div>`;
+    }
     // Tilausnäkymän tekstit: käännetään vain näyttö, ei tietokannan arvoja.
     Object.assign(pikaTekstit.fi, {subscriptionService:'Palvelu', subscriptionStatus:'Tila', subscriptionType:'Tilaustyyppi', subscriptionStart:'Alkupäivä', subscriptionEnd:'Loppupäivä', subscriptionOpenEnd:'Toistaiseksi voimassa', subscriptionMissing:'Ei määritelty', subscriptionNoLogin:'Ei kirjautumistietoja.', subscriptionLoading:'Ladataan tilauksia...', subscriptionNoCustomer:'Ei löytynyt asiakastietoja tälle sähköpostille.', subscriptionNoOrders:'Sinulla ei ole vielä tilauksia.', subscriptionLoadError:'Virhe ladattaessa tilauksia.', subscriptionActive:'Aktiivinen', subscriptionAccepted:'Hyväksytty', subscriptionInactive:'Ei aktiivinen', subscriptionCancelled:'Peruutettu', subscriptionExpired:'Päättynyt', languageSaveError:'Kieliasetuksen tallennus profiiliin epäonnistui.'});
     Object.assign(pikaTekstit.en, {subscriptionService:'Service', subscriptionStatus:'Status', subscriptionType:'Subscription type', subscriptionStart:'Start date', subscriptionEnd:'End date', subscriptionOpenEnd:'Ongoing', subscriptionMissing:'Not specified', subscriptionNoLogin:'No sign-in details.', subscriptionLoading:'Loading subscriptions...', subscriptionNoCustomer:'No customer record found for this email address.', subscriptionNoOrders:'You have no subscriptions yet.', subscriptionLoadError:'Unable to load subscriptions.', subscriptionActive:'Active', subscriptionAccepted:'Accepted', subscriptionInactive:'Inactive', subscriptionCancelled:'Cancelled', subscriptionExpired:'Expired', languageSaveError:'Could not save your language preference to your profile.'});
@@ -524,8 +652,11 @@
         if (alku) alku.textContent=t.original;
         const saneluNappi=document.getElementById('pika-sanelu-nappi');
         if(saneluNappi) saneluNappi.textContent=pikaSanelu ? t.stopDictation : t.startDictation;
+        document.querySelectorAll('[data-pika-card-channel]').forEach(el=>el.textContent=pikaKortinKanava(el.dataset.pikaCardChannel));
+        document.querySelectorAll('[data-pika-card-profile]').forEach(el=>el.textContent=pikaKortinProfiili(el.dataset.pikaCardProfile));
         document.querySelectorAll('.pika-tarkastus-otsikko').forEach(el=>el.textContent=t.reviewTitle);
         document.querySelectorAll('.pika-tarkastus-paivita').forEach(el=>el.textContent=t.reviewButton);
+        void pikaPaivitaLiveKiintio();
         // Jo avattu tilausvälilehti päivitetään uuden kielivalinnan mukaiseksi.
         if (document.getElementById('nakyma-tilaus')?.style.display !== 'none' &&
             document.getElementById('pwa-paasisalto')?.style.display !== 'none') {
@@ -574,9 +705,15 @@
         if (!tarkastusteksti) { naytaIlmoitus('Tarkastusteksti ei voi olla tyhjä.', 'banner-error'); return; }
         const token=localStorage.getItem('supabase_token');
         if (!token) { naytaIlmoitus('Kirjaudu sisään uudelleen.', 'banner-error'); return; }
-        nappi.disabled=true;nappi.textContent=pikaSanasto().updating;
+        if(nappi.disabled)return;
+        nappi.disabled=true;
+        const card=document.getElementById('kortti-'+id);
+        const tili=kayttajanKaikkiTilit.find(t=>String(t.id)===card?.dataset.aiSometili);
+        if(!pikaKanavaSallittu(tili,card?.dataset.aiKanava)){nappi.disabled=false;naytaIlmoitus(pikaKorjausSanasto().channel,'banner-error');return;}
+        if(!await pikaTarkistaAi(card?.dataset.aiSometili)||!card?.isConnected){const q=pikaQuotaCache.get(String(card?.dataset.aiSometili))?.data;nappi.disabled=Boolean(q?.trial&&q.exhausted);return;}
+        nappi.textContent=pikaSanasto().updating;
         try {
-            if(pikaOnJaettu()){
+            if(pikaOnJaettu(card?.dataset.aiSometili)){
                 await pikaValtuutetutLuonnokset('update',{id,tarkastusteksti});
                 await pikaValtuutetutLuonnokset('ai-update',{id});
             }else{
@@ -606,8 +743,9 @@
         setTimeout(() => { p.style.display = 'none'; }, 5000);
     }
 
-    async function tarkistaTilauksenAktiivisuusEnnenTallennusta() {
-        if(pikaOnJaettu())return true;
+    async function tarkistaTilauksenAktiivisuusEnnenTallennusta(id=document.getElementById('kentta-sometili')?.value) {
+        if(pikaOnJaettu(id))return true;
+        // Own subscription remains checked here; shared targets are checked by ai-quota-status and shared-drafts.
         const email = localStorage.getItem('user_email');
         const token = localStorage.getItem('supabase_token');
         if (!email || !token) return false;
@@ -630,21 +768,10 @@
         }
     }
 
+    let pikaSometiliHaku=0;
     async function lataaKayttajanSometilit(uudelleenYritetty = false) {
-        if(pikaOnJaettu()){
-            const allowed=(pikaValittuAsiakkuus.channels||[]).filter(c=>c.saa_luonnostella||c.saa_julkaista);
-            const accounts=new Map();
-            for(const c of allowed){
-                if(!['facebook','instagram','linkedin'].includes(c.kanava))continue;
-                const item=accounts.get(c.sometili_id)||{id:c.sometili_id,sivun_nimi:c.nimi||'Jaettu sometili',pikaKanavat:[]};
-                item.pikaKanavat.push(c.kanava);accounts.set(c.sometili_id,item);
-            }
-            kayttajanKaikkiTilit=[...accounts.values()];
-            const sel=document.getElementById('kentta-sometili');sel.replaceChildren();
-            for(const t of kayttajanKaikkiTilit){const opt=document.createElement('option');opt.value=t.id;opt.textContent=t.sivun_nimi;sel.appendChild(opt);}
-            paivitaKanavatValitulleTilille();return;
-        }
-
+        const haku=++pikaSometiliHaku,contextId=pikaValittuAsiakkuus?.asiakas_id;
+        const current=()=>haku===pikaSometiliHaku&&contextId===pikaValittuAsiakkuus?.asiakas_id&&email===localStorage.getItem('user_email')&&token===localStorage.getItem('supabase_token');
         const email = localStorage.getItem('user_email');
         let token = localStorage.getItem('supabase_token');
         const select = document.getElementById('kentta-sometili');
@@ -669,30 +796,35 @@
 
             let tilit = await res.json() || [];
 
-            if (tilit.length === 0) {
-                const resJaetut = await fetch(`${SUPABASE_URL}/rest/v1/v_kayttajaoikeudet?user_email=eq.${encodeURIComponent(email)}`, { headers });
-                if (resJaetut.ok) {
-                    tilit = await resJaetut.json() || [];
-                }
+            const shared=pikaJaetutTilit();
+            const explicitShared=new Set(pikaAsiakkuudet.filter(a=>a.rooli==='alikayttaja').flatMap(a=>(a.channels||[]).map(c=>String(c.sometili_id))));
+            if(tilit.length===0){
+                const resJaetut=await fetch(`${SUPABASE_URL}/rest/v1/v_kayttajaoikeudet?user_email=eq.${encodeURIComponent(email)}`,{headers});
+                if(resJaetut.ok)tilit=(await resJaetut.json()||[]).filter(t=>!explicitShared.has(String(t.id)));
             }
-
+            const map=new Map(tilit.map(t=>[String(t.id),t]));for(const t of shared)if(!map.has(String(t.id)))map.set(String(t.id),t);tilit=[...map.values()];
+            if(!current())return;
+            // A WEB-only shared account appears only after current server authorization.
+            const webOnly=tilit.filter(t=>t.jaettu_asiakas_id&&t.pikaKanavat?.length===1&&t.pikaKanavat[0]==='website');
+            if(webOnly.length){await Promise.all(webOnly.map(t=>pikaWebLoad(t)));tilit=tilit.filter(t=>!webOnly.includes(t)||pikaWebAllowed(t.id,'WEB'));}
+            if(!current())return;
             kayttajanKaikkiTilit = tilit;
             select.innerHTML = '';
 
             if (tilit.length === 0) {
                 select.innerHTML = '<option value="">' + pikaSanasto().noAccounts + '</option>';
-                return;
+                await paivitaKanavatValitulleTilille();return;
             }
 
             tilit.forEach((t, i) => {
                 const opt = document.createElement('option');
                 opt.value = t.id;
-                opt.textContent = t.sivun_nimi || `Tili ${i+1}`;
+                opt.textContent = (t.sivun_nimi || `Tili ${i+1}`)+(t.jaettu_asiakas_id?' · '+(({fi:'Jaettu',en:'Shared',sv:'Delat'})[localStorage.getItem('solone_kieli')]||'Jaettu'):'');
                 if (t.ensisijainen) opt.selected = true;
                 select.appendChild(opt);
             });
 
-            paivitaKanavatValitulleTilille();
+            await paivitaKanavatValitulleTilille();
         } catch (e) {
             console.log("Tilitietojen haku:", e);
             if (!uudelleenYritetty) {
@@ -701,34 +833,40 @@
                     return lataaKayttajanSometilit(true);
                 }
             }
-            select.innerHTML = '<option value="">Virhe ladattaessa tilejä</option>';
+            if(!current())return;
+            kayttajanKaikkiTilit=[];select.innerHTML = '<option value="">Virhe ladattaessa tilejä</option>';await paivitaKanavatValitulleTilille();
         }
     }
 
-    function paivitaKanavatValitulleTilille() {
-        const selectTili = document.getElementById('kentta-sometili');
-        const selectKanava = document.getElementById('kentta-kanava');
-        const valittuId = selectTili.value;
-
-        const tili = kayttajanKaikkiTilit.find(t => String(t.id) === String(valittuId));
-        if (!tili) return;
-        if(pikaOnJaettu()){
-            const mapping={facebook:'FB',instagram:'IG',linkedin:'LI'};
-            selectKanava.replaceChildren();
-            for(const c of tili.pikaKanavat||[]){const opt=document.createElement('option');opt.value=mapping[c];opt.textContent=c;selectKanava.appendChild(opt);}
-            return;
-        }
-        const kanavaTieto = (tili.kanavat || tili.alusta || '').toUpperCase();
-        
-        if (kanavaTieto.includes('LI') && !kanavaTieto.includes('FB') && !kanavaTieto.includes('IG')) {
-            selectKanava.value = 'LI';
-        } else if (kanavaTieto.includes('FB') && !kanavaTieto.includes('IG')) {
-            selectKanava.value = 'FB';
-        } else if (kanavaTieto.includes('IG') && !kanavaTieto.includes('FB')) {
-            selectKanava.value = 'IG';
-        } else {
-            selectKanava.value = 'FB_IG';
-        }
+    // K14 v1.1: same existing select and server-authorized WEB draft path. DEMO never calls LIVE WEB routes.
+    const pikaWebCodes={WEB:['website'],FB_WEB:['website','facebook'],IG_WEB:['website','instagram'],FB_IG_WEB:['website','facebook','instagram']};
+    const pikaWebScopes=new Map();let pikaWebSession='',pikaWebNonce=0;
+    function pikaWebLive(){return location.origin!=='https://demo.solone.fi';}
+    function pikaWebCandidate(t){return pikaWebLive()&&t&&(t.website_active===true||t.website_target_id||t.website_url||t.pikaKanavat?.includes('website'));}
+    function pikaWebAllowed(id,code){const s=pikaWebScopes.get(String(id));return pikaWebLive()&&pikaWebSession===localStorage.getItem('supabase_token')&&!!s?.active&&!!pikaWebCodes[code]&&pikaWebCodes[code].every(c=>(s.draft_channels||[]).includes(c));}
+    async function pikaWebCall(account,action,payload={},token=localStorage.getItem('supabase_token')){
+        if(!pikaWebLive()||!token||token!==localStorage.getItem('supabase_token'))throw Error(pikaKorjausSanasto().channel);
+        const r=await fetch(`${SUPABASE_URL}/functions/v1/make-proxy-v2`,{method:'POST',headers:{apikey:ANON_KEY,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action:'website-'+action,sometili_id:account,...payload})});
+        const d=await r.json().catch(()=>null);if(token!==localStorage.getItem('supabase_token'))throw Error(pikaKorjausSanasto().channel);
+        if(!r.ok||!d){const e=Error(pikaLiveAiViesti(d?.error)||pikaSanasto().webError);e.id=d?.id;throw e;}return d;
+    }
+    async function pikaWebLoad(t){const token=localStorage.getItem('supabase_token');if(pikaWebSession!==token){pikaWebScopes.clear();pikaWebSession=token;}if(!pikaWebCandidate(t)){if(t?.id)pikaWebScopes.delete(String(t.id));return;}const id=String(t.id);try{const d=await pikaWebCall(id,'list',{},token);if(token===localStorage.getItem('supabase_token'))pikaWebScopes.set(id,d);}catch{pikaWebScopes.delete(id);}}
+    const pikaAlkuperaisetKanavat=Array.from(document.getElementById('kentta-kanava').options).map(o=>o.cloneNode(true));
+    async function paivitaKanavatValitulleTilille() {
+        const selectTili=document.getElementById('kentta-sometili'),selectKanava=document.getElementById('kentta-kanava');
+        const tili=kayttajanKaikkiTilit.find(t=>String(t.id)===String(selectTili.value));
+        const previous=selectKanava.value;
+        const selected=selectTili.value,nonce=++pikaWebNonce;
+        for(const opt of [...selectKanava.options])if(pikaWebCodes[opt.value])opt.remove();
+        await pikaWebLoad(tili);
+        if(nonce!==pikaWebNonce||selectTili.value!==selected)return;
+        selectKanava.replaceChildren(...pikaAlkuperaisetKanavat.map(o=>o.cloneNode(true)));
+        for(const [code,parts] of Object.entries(pikaWebCodes))if(pikaWebAllowed(tili?.id,code)){const opt=document.createElement('option');opt.value=code;opt.dataset.pikaKey='web'+code;opt.textContent=pikaSanasto()[opt.dataset.pikaKey];selectKanava.append(opt);}
+        for(const opt of selectKanava.options){opt.disabled=!pikaKanavaSallittu(tili,opt.value);opt.hidden=opt.disabled;}
+        selectKanava.value=pikaKanavaSallittu(tili,previous)?previous:(Array.from(selectKanava.options).find(o=>!o.disabled)?.value||'');
+        if(!pikaWebCodes[selectKanava.value])pikaWebStatus('');
+        document.querySelectorAll('#kentta-kanava [data-pika-key]').forEach(o=>{const key=o.dataset.pikaKey;if(pikaSanasto()[key])o.textContent=pikaSanasto()[key];});
+        return pikaPaivitaLiveKiintio();
     }
 
     async function tarkistaPwaIstunto() {
@@ -752,9 +890,11 @@
         statusTeksti.textContent = email;
         linkkiUlos.style.display = 'inline';
 
+        // Uusi JWT ennen sometili- ja kiintiöhakuja, ei niiden ollessa kesken.
+        await varmistaPwaTokenTaustalla();
+        if(!localStorage.getItem('supabase_token')||email!==localStorage.getItem('user_email'))return false;
         try {await lataaPikaAsiakkuudet();}
         catch(e){console.warn('Pikan asiakkuudet:',e);pikaValittuAsiakkuus=null;await lataaKayttajanSometilit();}
-        varmistaPwaTokenTaustalla();
         return true;
     }
 
@@ -789,6 +929,7 @@
     }
 
     function kirjauduUlosPwa() {
+        pikaWebScopes.clear();pikaWebSession='';++pikaWebNonce;pikaWebStatus('');
         localStorage.removeItem('supabase_token');
         localStorage.removeItem('supabase_refresh_token');
         localStorage.removeItem('user_email');
@@ -807,6 +948,7 @@
                 body: JSON.stringify({ refresh_token: refreshToken })
             });
             const data = await res.json();
+            if(localStorage.getItem('supabase_refresh_token')!==refreshToken)return Boolean(localStorage.getItem('supabase_token'));
             if (res.ok && data.access_token) {
                 localStorage.setItem('supabase_token', data.access_token);
                 if (data.refresh_token) {
@@ -848,6 +990,7 @@
         if (tab === 'syotto') {
             syottoNakyma.style.display = 'block';
             btnSyotto.classList.add('active');
+            void pikaPaivitaLiveKiintio();
         } else if (tab === 'odottavat') {
             odottavatNakyma.style.display = 'block';
             btnOdottavat.classList.add('active');
@@ -856,10 +999,20 @@
             if (tilausNakyma) tilausNakyma.style.display = 'block';
             if (btnTilaus) btnTilaus.classList.add('active');
             lataaPwaTilaustiedot();
+            void pikaPaivitaLiveKiintio();
         }
     }
 
+    async function pikaOmanTilauksenKiintio(){
+        const target='pwa-live-ai-kiintio';
+        const email=localStorage.getItem('user_email'),token=localStorage.getItem('supabase_token');
+        const own=kayttajanKaikkiTilit.find(t=>!t.jaettu_asiakas_id&&t.asiakastunnus===email&&t.aktiivinen!==false);
+        if(!own||!token){pikaNaytaKiintio(null,'',target);return;}
+        try{const q=await pikaHaeKiintio(own.id,true);if(token===localStorage.getItem('supabase_token'))pikaNaytaKiintio(q,'',target);}
+        catch{if(token===localStorage.getItem('supabase_token'))pikaNaytaKiintio(null,pikaKorjausSanasto().check,target);}
+    }
     async function lataaPwaTilaustiedot() {
+        if(location.origin!=='https://demo.solone.fi')void pikaOmanTilauksenKiintio();
         const tilauksetLista = document.getElementById('pwa-tilaus-lista');
         const email = localStorage.getItem('user_email');
         const token = localStorage.getItem('supabase_token');
@@ -906,7 +1059,9 @@
 
             let html = '';
             tilauksetData.forEach(function(tilaus) {
-                const palvelunNimi = (tilaus.palvelut && tilaus.palvelut.nimi) ? tilaus.palvelut.nimi : 'Palvelu';
+                let palvelunNimi = (tilaus.palvelut && tilaus.palvelut.nimi) ? tilaus.palvelut.nimi : 'Palvelu';
+                const isTrial=location.origin!=='https://demo.solone.fi'&&tilaus.tilaustyyppi==='kokeilu';
+                if(isTrial){const name=palvelunNimi.toLowerCase(),w=pikaKorjausSanasto();palvelunNimi=name.includes('personal')?w.personal:name.includes('tekijä')?w.tekij:palvelunNimi;}
                 const alkuPvm = tilaus.alku_pvm ? pikaTilauksenPaiva(tilaus.alku_pvm) : t.subscriptionMissing;
                 const loppuPvm = tilaus.loppu_pvm ? pikaTilauksenPaiva(tilaus.loppu_pvm) : t.subscriptionOpenEnd;
                 const statusBadgeClass = tilaus.status === 'aktiivinen' ? 'tilamerkinta' : 'tilamerkinta kasittelyssa-badge';
@@ -915,7 +1070,7 @@
                 html += '  <div class="' + statusBadgeClass + '">Status: ' + (tilaus.status || 'ei määritelty') + '</div>';
                 html += '  <div class="tilaus-meta">';
                 html += '    <span><strong>' + pikaEscape(t.subscriptionService) + ':</strong> ' + pikaEscape(palvelunNimi) + '</span>';
-                html += '    <span><strong>' + pikaEscape(t.subscriptionType) + ':</strong> ' + pikaEscape(tilaus.tilaustyyppi || '-') + '</span>';
+                html += '    <span><strong>' + pikaEscape(t.subscriptionType) + ':</strong> ' + pikaEscape(isTrial?pikaKorjausSanasto().trial:(tilaus.tilaustyyppi || '-')) + '</span>';
                 html += '    <span><strong>' + pikaEscape(t.subscriptionStart) + ':</strong> ' + pikaEscape(alkuPvm) + '</span>';
                 html += '    <span><strong>' + pikaEscape(t.subscriptionEnd) + ':</strong> ' + pikaEscape(loppuPvm) + '</span>';
                 html += '  </div>';
@@ -971,6 +1126,7 @@
         }
     }
 
+    function pikaWebStatus(text,error=false,progress=false){const n=document.getElementById('pika-web-status');n.textContent=text;n.className='banner-msg '+(error?'banner-error':progress?'':'banner-success');n.style.display=text?'block':'none';if(progress){n.style.background='#eff6ff';n.style.color='#1e40af';}else{n.style.background='';n.style.color='';}}
     async function lahetaKenttaSyotto() {
         const tilaOk = await tarkistaTilauksenAktiivisuusEnnenTallennusta();
         if (!tilaOk) {
@@ -992,7 +1148,11 @@
 
         const tili = kayttajanKaikkiTilit.find(t => String(t.id) === String(valittuTiliId)) || null;
 
-        nappi.disabled = true;
+        if(nappi.disabled)return;
+        if(!pikaKanavaSallittu(tili,kanava)){naytaIlmoitus(pikaKorjausSanasto().channel,'banner-error');return;}
+        pikaTallennusKaynnissa=true;pikaPaivitaTallennusNappi();
+        const preToken=localStorage.getItem('supabase_token');
+        if(!await pikaTarkistaAi(valittuTiliId)||document.getElementById('kentta-sometili').value!==valittuTiliId||document.getElementById('kentta-kanava').value!==kanava||preToken!==localStorage.getItem('supabase_token')){pikaTallennusKaynnissa=false;pikaPaivitaTallennusNappi();return;}
         nappi.textContent = "⏳ Tallennetaan...";
 
         try {
@@ -1005,7 +1165,30 @@
                 return;
             }
 
-            if(pikaOnJaettu()){
+            if(pikaWebCodes[kanava]){
+                let created;pikaWebStatus(pikaSanasto().webFormatting,false,true);
+                try{
+                    if(!valittuKuvaTiedosto||!teksti.trim())throw Error(pikaSanasto().webNeed);
+                    const compressed=await optimoiKuva(valittuKuvaTiedosto);if(!compressed||compressed.size>4800000||compressed.type!=='image/jpeg')throw Error(pikaSanasto().webNeed);
+                    const image_b64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=()=>reject(Error(pikaSanasto().webNeed));reader.readAsDataURL(compressed);});
+                    if(document.getElementById('kentta-sometili').value!==valittuTiliId||document.getElementById('kentta-kanava').value!==kanava||preToken!==localStorage.getItem('supabase_token'))throw Error(pikaKorjausSanasto().channel);
+                    const d=new Date(),date=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+                    const translations=Object.fromEntries(['fi','en','sv'].map(k=>[k,{title:'',category:'',summary:'',alt:'',body:[]}]));
+                    const call=(a,p)=>pikaWebCall(valittuTiliId,a,p,preToken);
+                    created=await call('create',{channel:kanava,raw_text:teksti,profile:profiili,language:kohdekieli,date,illustration:false,translations,social_text:'',image_b64});
+                    if(!created.id||!created.version||!created.image_url)throw Error(pikaSanasto().webError);
+                    // Once the ID exists, never invite a duplicate creation after an AI error.
+                    document.getElementById('kentta-teksti').value='';document.getElementById('kuva-preview').style.display='none';document.getElementById('kamera-suora').value='';document.getElementById('galleria-valinta').value='';valittuKuvaTiedosto=null;
+                    pikaWebStatus(pikaSanasto().webFormatting,false,true);nappi.textContent=pikaSanasto().webFormatting;
+                    const expected={id:created.id,version:created.version,expected_social:'',expected_image:created.image_url,expected_channel:kanava};
+                    const done=await call('ai-format',expected);
+                    if(kanava!=='WEB'){pikaWebStatus(pikaSanasto().webSocial,false,true);nappi.textContent=pikaSanasto().webSocial;await call('social-format',{...expected,version:done.version});}
+                    pikaWebStatus(pikaSanasto().webSaved);
+                }catch(e){if(created?.id||e.id){document.getElementById('kentta-teksti').value='';document.getElementById('kuva-preview').style.display='none';document.getElementById('kamera-suora').value='';document.getElementById('galleria-valinta').value='';valittuKuvaTiedosto=null;}pikaWebStatus((created?.id?pikaSanasto().webSaved+' · ':'')+e.message,true);}
+                finally{void pikaPaivitaLiveKiintio();}
+                return;
+            }
+            if(pikaOnJaettu(valittuTiliId)){
                 const chosen=({FB:'facebook',IG:'instagram',LI:'linkedin'})[kanava];
                 if(!chosen||!tili?.pikaKanavat?.includes(chosen))throw new Error('Kanava ei ole sallittu');
                 let image_b64;
@@ -1014,8 +1197,10 @@
                     if(compressed.size>4800000)throw new Error('Kuva on liian suuri');
                     image_b64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=()=>reject(Error('Kuvan luku epäonnistui'));reader.readAsDataURL(compressed);});
                 }
+                if(document.getElementById('kentta-sometili')?.value!==valittuTiliId||preToken!==localStorage.getItem('supabase_token'))throw new Error(pikaKorjausSanasto().channel);
                 const result=await pikaValtuutetutLuonnokset('create',{sometili_id:valittuTiliId,kanava:chosen,raw_text:teksti,profiili,kohdekieli,image_b64,ai:true});
-                if(result.warning)naytaIlmoitus(result.warning,'banner-error');
+                void pikaPaivitaLiveKiintio();
+                if(result.warning)naytaIlmoitus(pikaLiveAiViesti(result.warning_code,result.draft_recovered)||result.warning,'banner-error');
                 else naytaIlmoitus('Luonnos tallennettu.');
                 document.getElementById('kentta-teksti').value='';
                 document.getElementById('kuva-preview').style.display='none';
@@ -1044,6 +1229,7 @@
                 kuvaUrl = `${SUPABASE_URL}/storage/v1/object/public/somekuvat/${tiedostoNimi}`;
             }
 
+            if(document.getElementById('kentta-sometili')?.value!==valittuTiliId||preToken!==localStorage.getItem('supabase_token'))throw new Error(pikaKorjausSanasto().channel);
             const payload = [{
                 raw_text: teksti,
                 kuva_url: kuvaUrl,
@@ -1078,6 +1264,7 @@
             const luodut = await dbRes.json();
             const uusiRivi = luodut && luodut[0] ? luodut[0] : null;
 
+            let quotaWarning = null;
             if (uusiRivi && uusiRivi.id) {
                 const aiResponse = await fetch(`${SUPABASE_URL}/functions/v1/make-proxy-v2`, {
                     method: 'POST',
@@ -1095,7 +1282,11 @@
                         kohdekieli: kohdekieli
                     })
                 });
-                if(!aiResponse.ok)throw new Error('Luonnos tallentui, mutta AI-käsittely ei käynnistynyt (HTTP '+aiResponse.status+')');
+                if(!aiResponse.ok){
+                    const data = await aiResponse.json().catch(()=>({}));
+                    quotaWarning = pikaLiveAiViesti(data.code,data.draft_recovered);
+                    if(!quotaWarning || data.draft_recovered !== true)throw new Error(quotaWarning || 'Luonnos tallentui, mutta AI-käsittely ei käynnistynyt (HTTP '+aiResponse.status+')');
+                }
             }
 
             document.getElementById('kentta-teksti').value = '';
@@ -1104,35 +1295,37 @@
             document.getElementById('galleria-valinta').value = '';
             valittuKuvaTiedosto = null;
 
-            naytaIlmoitus("⚡ Tallennettu! Tekoäly muotoilee taustalla.");
+            void pikaPaivitaLiveKiintio();
+            if(quotaWarning)naytaIlmoitus(quotaWarning,"banner-error");
+            else naytaIlmoitus("⚡ Tallennettu! Tekoäly muotoilee taustalla.");
         } catch (e) {
             naytaIlmoitus(e.message, "banner-error");
         } finally {
-            nappi.disabled = false;
-            nappi.textContent = "🚀 Tallenna kentältä";
+            pikaTallennusKaynnissa=false;pikaPaivitaTallennusNappi();
+            nappi.textContent = pikaSanasto().savePost;
         }
     }
 
+    function pikaJulkaisuSallittu(item){if(pikaWebCodes[item.target_channel])return false;const ctx=pikaJaettuKohde(item.sometili_id);if(!ctx)return true;const parts={FB:['facebook'],IG:['instagram'],LI:['linkedin'],FB_IG:['facebook','instagram'],FB_IG_LI:['facebook','instagram','linkedin']}[item.target_channel]||[];return parts.length>0&&parts.every(k=>ctx.channels.some(c=>String(c.sometili_id)===String(item.sometili_id)&&c.kanava===k&&c.saa_julkaista));}
     async function lataaOdottavatJulkaisut() {
         const lista = document.getElementById('odottavat-lista');
-        lista.innerHTML = "Ladataan odottavia...";
+        lista.textContent = pikaSanasto().cardLoading;
         const token = localStorage.getItem('supabase_token');
 
         try {
-            let data;
-            if(pikaOnJaettu()){
-                const result=await pikaValtuutetutLuonnokset('list');data=result.drafts||[];
-            }else{
-                const ids=kayttajanKaikkiTilit.map(t=>t.id).filter(Boolean);
-                if(!ids.length){data=[];}else{
-                    const res=await fetch(`${SUPABASE_URL}/rest/v1/somepostaukset?status=eq.odotetaan&sometili_id=in.(${ids.join(',')})&order=luotu_aika.desc`,{
-                        headers:{apikey:ANON_KEY,Authorization:`Bearer ${token}`}});
-                    if(!res.ok)throw new Error('Luonnosten haku epäonnistui');data=await res.json();
-                }
-            }
-
+            const ids=kayttajanKaikkiTilit.filter(t=>!t.jaettu_asiakas_id).map(t=>t.id).filter(Boolean);
+            let data=[];
+            if(ids.length){const res=await fetch(`${SUPABASE_URL}/rest/v1/somepostaukset?status=eq.odotetaan&sometili_id=in.(${ids.join(',')})&order=luotu_aika.desc`,{headers:{apikey:ANON_KEY,Authorization:`Bearer ${token}`}});if(!res.ok)throw new Error('Luonnosten haku epäonnistui');data=await res.json();}
+            const shared=pikaAsiakkuudet.filter(a=>a.rooli==='alikayttaja'&&(a.channels||[]).some(c=>c.saa_luonnostella||c.saa_julkaista));
+            const results=await Promise.allSettled(shared.map(a=>pikaEdge('shared-drafts',{action:'list',asiakas_id:a.asiakas_id})));
+            const sharedFailed=results.some(r=>r.status==='rejected');
+            for(const result of results)if(result.status==='fulfilled')data.push(...(result.value.drafts||[]).filter(d=>d.status==='odotetaan'));
+            const webResults=await Promise.allSettled(kayttajanKaikkiTilit.filter(t=>pikaWebCandidate(t)).map(t=>pikaWebCall(t.id,'list',{},token)));
+            for(const result of webResults)if(result.status==='fulfilled')data.push(...(result.value.posts||[]).filter(d=>['odotetaan','kasittelyssa'].includes(d.status)).map(d=>({...d,k14Web:true})));
+            if(token!==localStorage.getItem('supabase_token'))return;
+            data=[...new Map(data.map(d=>[d.id,d])).values()].sort((a,b)=>Date.parse(b.luotu_aika)-Date.parse(a.luotu_aika));
             if (!data || data.length === 0) {
-                lista.innerHTML = '<div style="text-align:center; padding:20px; color:var(--text-muted);">Ei odottavia julkaisuja.</div>';
+                lista.innerHTML = '<div style="text-align:center; padding:20px; color:var(--text-muted);">'+(sharedFailed?({fi:'Kaikkia jaettuja julkaisuja ei voitu hakea.',en:'Not all shared posts could be loaded.',sv:'Alla delade inlägg kunde inte hämtas.'})[localStorage.getItem('solone_kieli')]||'Kaikkia jaettuja julkaisuja ei voitu hakea.':pikaEscape(pikaSanasto().cardEmpty))+'</div>';
                 document.getElementById('odottavat-badge').textContent = '';
                 return;
             }
@@ -1140,6 +1333,10 @@
             document.getElementById('odottavat-badge').textContent = `(${data.length})`;
             let html = '';
             data.forEach(item => {
+                if(item.k14Web||pikaWebCodes[item.target_channel]||item.website_content||item.website_approval){
+                    html+=`<div class="item-card">${pikaKortinMeta(item)}<p>${pikaEscape(item.website_content?.translations?.[document.documentElement.lang]?.title||item.raw_text||'')}</p><a href="testi.html" onclick="siirryPikaValvomoon(event)" class="pika-card-monitor" data-pika-key="openMonitor">${pikaEscape(pikaSanasto().openMonitor)}</a></div>`;
+                    return;
+                }
                 const kuvaHtml = item.kuva_url ? `<img src="${pikaEscape(item.kuva_url)}" style="width:100%; height:120px; object-fit:cover; border-radius:6px; margin-bottom:8px;">` : '';
                 const tarkastusHtml=item.tarkastusteksti ? `<div style="background:#fff7ed;border:1px solid #fdba74;border-radius:8px;padding:10px;margin:10px 0;">
                     <label class="pika-tarkastus-otsikko">${pikaEscape(pikaSanasto().reviewTitle)}</label>
@@ -1147,23 +1344,25 @@
                     <button type="button" class="btn-action btn-save pika-tarkastus-paivita" onclick="paivitaPikaTarkastus('${item.id}',this)">${pikaEscape(pikaSanasto().reviewButton)}</button>
                     </div>` : '';
                 html += `
-                <div class="item-card" id="kortti-${item.id}">
+                <div class="item-card" id="kortti-${item.id}" data-ai-sometili="${pikaEscape(item.sometili_id||'')}" data-ai-kanava="${pikaEscape(item.target_channel||'')}">
                     ${kuvaHtml}
-                    <div class="item-meta">
-                        <span>${pikaEscape(pikaSanasto().channel)} <b>${pikaEscape(item.target_channel || 'FB_IG')}</b></span>
-                        <a href="testi.html" onclick="siirryPikaValvomoon(event)" class="valvomo-link" style="color:var(--primary); font-size:0.75rem;">${pikaEscape(pikaSanasto().openMonitor)}</a>
-                    </div>
+                    ${pikaKortinMeta(item)}
                     <label>${pikaEscape(pikaSanasto().postText)}</label>
                     <textarea id="edit-teksti-${item.id}" rows="4" class="input-field" style="margin-bottom:8px;">${pikaEscape(item.julkaisuteksti || item.raw_text || '')}</textarea>
                     ${tarkastusHtml}
-                    
+                    <a href="testi.html" onclick="siirryPikaValvomoon(event)" class="valvomo-link pika-card-monitor" data-pika-key="openMonitor">${pikaEscape(pikaSanasto().openMonitor)}</a>
                     <div class="btn-group">
-                        ${!pikaOnJaettu() || ((({FB:['facebook'],IG:['instagram'],LI:['linkedin'],FB_IG:['facebook','instagram'],FB_IG_LI:['facebook','instagram','linkedin']})[item.target_channel]||[]).length>0 && (({FB:['facebook'],IG:['instagram'],LI:['linkedin'],FB_IG:['facebook','instagram'],FB_IG_LI:['facebook','instagram','linkedin']})[item.target_channel]||[]).every(channel=>(pikaValittuAsiakkuus.channels||[]).some(c=>c.sometili_id===item.sometili_id&&c.saa_julkaista&&c.kanava===channel)))
+                        ${pikaJulkaisuSallittu(item)
                             ? `<button class="btn-action btn-publish" onclick="pikaJulkaise('${item.id}')">${pikaEscape(pikaSanasto().publishNow)}</button><button class="btn-action btn-reject" onclick="hylkaaJulkaisu('${item.id}')">${pikaEscape(pikaSanasto().reject)}</button>` : ''}
                     </div>
                 </div>`;
             });
             lista.innerHTML = html;
+            if(sharedFailed){const note=document.createElement('p');note.textContent=({fi:'Kaikkia jaettuja julkaisuja ei voitu hakea.',en:'Not all shared posts could be loaded.',sv:'Alla delade inlägg kunde inte hämtas.'})[localStorage.getItem('solone_kieli')]||'Kaikkia jaettuja julkaisuja ei voitu hakea.';lista.prepend(note);}
+            for(const card of lista.querySelectorAll('[data-ai-sometili]')){
+                const controls=card.querySelectorAll('textarea,.pika-tarkastus-paivita');
+                pikaHaeKiintio(card.dataset.aiSometili).then(q=>{if(q.trial&&q.exhausted){for(const b of controls){b.disabled=true;b.title=pikaQuotaMessage();b.style.opacity='.5';}const note=document.createElement('p');note.textContent=pikaQuotaMessage();note.style.cssText='font-size:.8rem;color:var(--danger);margin:6px 0;';card.prepend(note);}}).catch(()=>{});
+            }
         } catch (e) {
             lista.innerHTML = "Virhe ladattaessa odottavia: " + e.message;
         }
@@ -1171,9 +1370,11 @@
 
     async function pikaJulkaise(id) {
         try {
-            if(!(await tarkistaTilauksenAktiivisuusEnnenTallennusta()))throw new Error('Aktiivinen tilaus vaaditaan');
+            const account=document.getElementById('kortti-'+id)?.dataset.aiSometili;
+            const q=await pikaHaeKiintio(account,true);
+            if(!(await tarkistaTilauksenAktiivisuusEnnenTallennusta(account)))throw new Error('Aktiivinen tilaus vaaditaan');
             const uusiTeksti=document.getElementById(`edit-teksti-${id}`)?.value||'';
-            await pikaEdge('make-proxy-v2',{action:'set-status',id,status:'hyvaksytty',julkaisuteksti:uusiTeksti,julkaise_heti:true,ajastettu_aika:null});
+            await pikaEdge('make-proxy-v2',{action:'set-status',id,status:'hyvaksytty',...(!(q.trial&&q.exhausted)?{julkaisuteksti:uusiTeksti}:{}),julkaise_heti:true,ajastettu_aika:null});
             await pikaEdge('make-proxy-v2',{action:'publish',id});
             naytaIlmoitus('Julkaisupyyntö lähetetty.');
             document.getElementById(`kortti-${id}`)?.remove();

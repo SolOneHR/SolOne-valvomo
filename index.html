@@ -1,1041 +1,152 @@
 <!DOCTYPE html>
-<html lang="fi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    
-    <link rel="icon" href="/solone-favicon.ico" type="image/x-icon">
-    <!-- iPhone / iPad aloitusnäyttö -->
-    <link rel="apple-touch-icon" href="/icon-192.2.png">
-    <!-- Android Chrome aloitusnäyttö -->
-    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.2.png">
-    <title>SolOne – Älykästä automaatiota ja helppoja digitaalisia ratkaisuja</title>
-    <style>
-        :root {
-            --bg-main: #f8fafc;
-            --card-bg: #ffffff;
-            --header-bg: #0f172a;
-            --border-color: #e2e8f0;
-            --text-main: #0f172a;
-            --text-muted: #64748b;
-            --primary: #0284c7;
-            --primary-hover: #0369a1;
-            --success: #10b981;
-            --info-bg: #eff6ff;
-            --info-border: #bfdbfe;
-            --info-text: #1e40af;
-            --danger: #ef4444;
-        }
 
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            background-color: var(--bg-main);
-            color: var(--text-main);
-            margin: 0;
-            padding: 0;
-            line-height: 1.6;
-        }
-
-        .container {
-            max-width: 960px;
-            margin: 0 auto;
-            padding: 24px 20px 40px 20px;
-        }
-
-        /* YLÄPALKKI & NAVIGAATIO */
-        .asiakasportaalipalkki {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 14px 0 20px 0;
-            border-bottom: 1px solid var(--border-color);
-            margin-bottom: 35px;
-            position: relative;
-        }
-
-        .logo-nav-group {
-            display: flex;
-            align-items: center;
-            gap: 24px;
-        }
-
-        .logo-palkki {
-            font-size: 24px;
-            letter-spacing: -0.1px;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            white-space: nowrap;
-        }
-        .logo-palkki .sol { color: #1e3a8a; font-weight: 700; }
-        .logo-palkki .one { color: #0284c7; font-weight: 700; }
-
-        /* Virallinen optinen O-kirjaimen korjaus */
-        .optinen-o {
-            font-size: 1.08em;
-            display: inline-block;
-            vertical-align: -0.01em;
-        }
-
-        .paanavigaatio {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .paanavigaatio a {
-            color: #334155;
-            text-decoration: none;
-            font-weight: 500;
-            font-size: 14px;
-            padding: 6px 10px;
-            border-radius: 6px;
-            transition: all 0.2s ease;
-            white-space: nowrap;
-        }
-
-        .paanavigaatio a:hover {
-            color: var(--primary);
-            background-color: #f1f5f9;
-        }
-
-        .paanavigaatio a.aktiivinen {
-            color: var(--primary);
-            font-weight: 700;
-            background-color: #e0f2fe;
-        }
-
-        /* Hampurilaispainike mobiilissa */
-        .hampurilainen-btn {
-            display: none;
-            background: transparent;
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            padding: 7px 10px;
-            cursor: pointer;
-            color: var(--text-main);
-            align-items: center;
-            justify-content: center;
-        }
-
-        .hampurilainen-btn svg {
-            width: 22px;
-            height: 22px;
-            display: block;
-        }
-
-        .portaali-toiminnot {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        #portaali-kirjautunut {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-
-        .portal-linkki {
-            color: #1e293b;
-            text-decoration: none;
-            font-weight: 600;
-            cursor: pointer;
-            font-size: 13.5px;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 6px 12px;
-            border-radius: 6px;
-            background-color: #ffffff;
-            border: 1px solid var(--border-color);
-            transition: all 0.2s ease;
-        }
-        .portal-linkki:hover {
-            color: var(--primary);
-            border-color: var(--primary);
-            background-color: #f8fafc;
-        }
-
-        .portal-linkki svg {
-            width: 15px;
-            height: 15px;
-            color: var(--primary);
-        }
-
-        .btn-valvomo-linkki {
-            background-color: var(--primary);
-            color: white;
-            padding: 6px 12px;
-            border-radius: 6px;
-            text-decoration: none;
-            font-weight: bold;
-            font-size: 12.5px;
-            transition: background-color 0.2s;
-            white-space: nowrap;
-        }
-        .btn-valvomo-linkki:hover { background-color: var(--primary-hover); }
-
-        .btn-pika-linkki {
-            background-color: #0f172a;
-            color: #38bdf8;
-            border: 1px solid #334155;
-            padding: 6px 12px;
-            border-radius: 6px;
-            text-decoration: none;
-            font-weight: bold;
-            font-size: 12.5px;
-            white-space: nowrap;
-        }
-
-        .btn-ulos-pieni {
-            background: transparent;
-            border: 1px solid var(--text-muted);
-            color: var(--text-muted);
-            padding: 5px 9px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 12px;
-            white-space: nowrap;
-        }
-        .btn-ulos-pieni:hover { color: var(--danger); border-color: var(--danger); }
-
-        /* KIRJAUTUMISPOKSI */
-        #portaali-lomake {
-            display: none;
-            background: white;
-            border: 1px solid var(--border-color);
-            border-radius: 10px;
-            padding: 20px;
-            margin-bottom: 25px;
-            text-align: left;
-            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.08);
-            max-width: 320px;
-            margin-left: auto;
-        }
-
-        .lomake-kentta {
-            width: 100%;
-            padding: 9px 12px;
-            margin-bottom: 12px;
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            box-sizing: border-box;
-            font-size: 13.5px;
-        }
-
-        .ilmoitus-pieni { color: var(--danger); font-size: 12px; margin-bottom: 10px; display: none; font-weight: bold; }
-        .ilmoitus-onni { color: var(--success); font-size: 12px; margin-bottom: 10px; display: none; font-weight: bold; }
-
-        /* HERO-ALUE */
-        .hero {
-            background: linear-gradient(to bottom, #0f172a 0%, #1e3a8a 100%);
-            border-top: 4px solid var(--primary);
-            color: white;
-            padding: 55px 30px;
-            border-radius: 16px;
-            text-align: center;
-            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.15);
-            margin-bottom: 45px;
-        }
-
-        .hero h1 {
-            margin: 0 0 10px 0;
-            font-size: 34px;
-            letter-spacing: -0.5px;
-            font-weight: 800;
-        }
-
-        .hero-tagline {
-            font-size: 22px;
-            font-weight: 700;
-            color: #38bdf8;
-            margin: 0 0 14px 0;
-            letter-spacing: -0.2px;
-        }
-
-        .logo-hero-sol { color: #ffffff; font-weight: 700; }
-        .logo-hero-one { color: #38bdf8; font-weight: 700; }
-
-        .hero-lead {
-            font-size: 17px;
-            line-height: 1.65;
-            color: #f1f5f9;
-            max-width: 640px;
-            margin: 0 auto 12px auto;
-            font-weight: 500;
-        }
-
-        .hero-sub {
-            font-size: 15px;
-            line-height: 1.6;
-            color: #cbd5e1;
-            max-width: 620px;
-            margin: 0 auto 28px auto;
-        }
-
-        .hero-nappiryhma {
-            display: flex;
-            gap: 14px;
-            justify-content: center;
-            flex-wrap: wrap;
-        }
-
-        /* CTA-PAINIKKEET */
-        .btn-cta-primary {
-            display: inline-block;
-            background-color: var(--primary);
-            color: #ffffff;
-            padding: 13px 26px;
-            border-radius: 8px;
-            font-weight: 700;
-            font-size: 14.5px;
-            text-decoration: none;
-            transition: all 0.2s ease;
-            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
-            border: 2px solid var(--primary);
-        }
-        .btn-cta-primary:hover {
-            background-color: var(--primary-hover);
-            border-color: var(--primary-hover);
-            transform: translateY(-1px);
-        }
-
-        .btn-cta-secondary {
-            display: inline-block;
-            background-color: #ffffff;
-            color: #0f172a;
-            padding: 13px 26px;
-            border-radius: 8px;
-            font-weight: 700;
-            font-size: 14.5px;
-            text-decoration: none;
-            transition: all 0.2s ease;
-            border: 2px solid #ffffff;
-        }
-        .btn-cta-secondary:hover {
-            background-color: #f1f5f9;
-            color: #0284c7;
-            transform: translateY(-1px);
-        }
-
-        /* SISÄLTÖKORTIT */
-        .card {
-            background-color: var(--card-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 14px;
-            padding: 32px 28px;
-            margin-bottom: 35px;
-            box-shadow: 0 2px 6px -1px rgba(0, 0, 0, 0.04);
-        }
-
-        .badge {
-            display: inline-block;
-            background-color: #e0f2fe;
-            color: #0369a1;
-            font-size: 11px;
-            font-weight: 700;
-            padding: 4px 10px;
-            border-radius: 6px;
-            margin-bottom: 12px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-            gap: 22px;
-        }
-
-        /* HINNOITTELUKORTIT */
-        .hinta-kortti {
-            background: #ffffff;
-            border: 1px solid var(--border-color);
-            border-radius: 12px;
-            padding: 24px 20px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            transition: transform 0.2s, box-shadow 0.2s;
-        }
-
-        .hinta-kortti:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 10px 20px -3px rgba(0, 0, 0, 0.08);
-        }
-
-        .hinta-hinta {
-            font-size: 21px;
-            font-weight: 800;
-            color: var(--text-main);
-            margin: 14px 0 6px 0;
-        }
-
-        .hinta-hinta span {
-            font-size: 12px;
-            color: var(--text-muted);
-            font-weight: normal;
-            display: block;
-            margin-top: 3px;
-        }
-
-        .ominaisuus-lista {
-            list-style: none;
-            padding: 0;
-            margin: 16px 0 24px 0;
-            font-size: 13.5px;
-            color: #475569;
-            line-height: 1.7;
-        }
-
-        .ominaisuus-lista li {
-            position: relative;
-            padding-left: 20px;
-            margin-bottom: 4px;
-        }
-
-        .ominaisuus-lista li::before {
-            content: "✓";
-            position: absolute;
-            left: 0;
-            color: var(--success);
-            font-weight: bold;
-        }
-
-        /* TYÖKALUKORTIT */
-        .tyokalu-box {
-            background: #f8fafc;
-            border: 1px solid var(--border-color);
-            border-radius: 10px;
-            padding: 20px;
-        }
-
-        .tyokalu-box h4 {
-            margin: 0 0 8px 0;
-            font-size: 16px;
-            color: var(--text-main);
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .uutis-kortti {
-            background: var(--bg-main);
-            border: 1px solid var(--border-color);
-            border-radius: 10px;
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-        }
-
-        .bottom-banner {
-            position: relative;
-            border-radius: 14px;
-            padding: 35px 24px;
-            text-align: center;
-            overflow: hidden;
-            box-shadow: 0 8px 20px -3px rgba(15, 23, 42, 0.15);
-            color: white;
-            margin-top: 20px;
-        }
-
-        .bottom-banner::before {
-            content: "";
-            position: absolute;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: linear-gradient(to bottom, #1e3a8a 0%, #0f172a 100%);
-            z-index: 1;
-        }
-
-        .bottom-banner-sisalto {
-            position: relative;
-            z-index: 2;
-        }
-
-        .footer {
-            text-align: center;
-            padding: 35px 0;
-            color: var(--text-muted);
-            font-size: 14px;
-            border-top: 1px solid var(--border-color);
-            margin-top: 45px;
-        }
-
-        /* RESPONSISUUS & MOBIILIVALIKKO */
-        @media (max-width: 768px) {
-            .asiakasportaalipalkki {
-                flex-wrap: wrap;
-                gap: 12px;
-                padding-bottom: 15px;
-                margin-bottom: 25px;
-            }
-
-            .logo-nav-group {
-                width: 100%;
-                justify-content: space-between;
-            }
-
-            .hampurilainen-btn {
-                display: inline-flex;
-            }
-
-            .paanavigaatio {
-                display: none;
-                flex-direction: column;
-                width: 100%;
-                background: #ffffff;
-                border: 1px solid var(--border-color);
-                border-radius: 10px;
-                padding: 12px;
-                margin-top: 10px;
-                box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
-            }
-
-            .paanavigaatio.auki {
-                display: flex;
-            }
-
-            .paanavigaatio a {
-                width: 100%;
-                padding: 10px 12px;
-                font-size: 14.5px;
-            }
-
-            .portaali-toiminnot {
-                width: 100%;
-                justify-content: flex-start;
-                margin-top: 4px;
-            }
-
-            .hero {
-                padding: 35px 18px;
-            }
-
-            .hero h1 {
-                font-size: 27px;
-            }
-
-            .hero-tagline {
-                font-size: 19px;
-            }
-
-            .hero-lead {
-                font-size: 15.5px;
-            }
-
-            .hero-sub {
-                font-size: 14px;
-            }
-
-            .hero-nappiryhma {
-                flex-direction: column;
-                gap: 10px;
-            }
-
-            .btn-cta-primary, .btn-cta-secondary {
-                width: 100%;
-                text-align: center;
-                padding: 12px 16px;
-            }
-
-            .card {
-                padding: 22px 18px;
-            }
-        }
-    </style>
-</head>
-<body>
-
-    <div class="container">
-        
-        <!-- YLÄPALKKI LATAUTUU TÄHÄN DYNAAMISESTI -->
-        <div id="yla-navigointi-kontti"></div>
-
-        <!-- KIRJAUTUMISLOMAKE -->
-        <div id="portaali-lomake">
-            <div id="pika-virhe" class="ilmoitus-pieni"></div>
-            <div id="pika-info" class="ilmoitus-onni"></div>
-            <input type="email" id="pika-email" class="lomake-kentta" placeholder="Sähköposti">
-            <input type="password" id="pika-password" class="lomake-kentta" placeholder="Salasana">
-            <button style="width: 100%; background: var(--primary); color: white; border: none; padding: 10px; border-radius: 6px; font-weight: bold; cursor: pointer; margin-bottom: 10px;" onclick="suoritaKirjautuminen()">Kirjaudu</button>
-            <div style="text-align: center;">
-                <a href="javascript:void(0)" onclick="lahetaSalasananPalautus()" style="font-size: 12px; color: var(--primary); text-decoration: none;">Unohditko salasanasi?</a>
-            </div>
-        </div>
-
-        <!-- UUDEN SALASANAN ASETUS -->
-        <div id="salasanan-vaihto-laatikko" style="display: none; background: white; border: 2px solid var(--primary); border-radius: 8px; padding: 20px; margin-bottom: 25px; max-width: 380px; margin-left: auto; margin-right: auto; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);">
-            <h3 style="margin-top: 0; font-size: 16px;">🔑 Aseta uusi salasana</h3>
-            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">Syötä uusi salasana tilillesi.</p>
-            <div id="salasana-nollaus-virhe" class="ilmoitus-pieni"></div>
-            <input type="password" id="uusi-salasana-kentta" class="lomake-kentta" placeholder="Uusi salasana (väh. 6 merkkiä)">
-            <button style="width: 100%; background: var(--success); color: white; border: none; padding: 10px; border-radius: 6px; font-weight: bold; cursor: pointer;" onclick="tallennaUusiSalasana()">Tallenna uusi salasana</button>
-        </div>
-
-       <!-- HERO-BANNERI -->
-        <header class="hero">
-            <h1 class="notranslate"><span class="logo-hero-sol">Sol</span><span class="logo-hero-one"><span class="optinen-o">O</span>ne</span></h1>
-            <p class="hero-tagline">Hyvä työ ansaitsee tulla näkyväksi.</p>
-            
-            <p class="hero-sub">Ota kuva siellä, missä tapahtuu. <span class="notranslate">SolOne</span> luonnostelee siitä julkaisut somekanaviisi - sinä päätät, mitä julkaistaan.</p>
-            <div class="hero-nappiryhma">
-                <a href="#paketit" class="btn-cta-primary">Tutustu ratkaisuihin</a>
-                <a href="somevalvomo_demo.html" class="btn-cta-secondary">Kokeile demoa</a>
-            </div>
-        </header>
-
-        <!-- MIKSI SOLONE -OSIO -->
-        <div class="card" style="border-top: 4px solid var(--primary);">
-            <span class="badge">MIKSI SOLONE?</span>
-            <h2 style="margin: 0 0 20px 0; font-size: 22px; color: var(--text-main);">Hyvä työ ansaitsee tulla nähdyksi</h2>
-            
-            <!-- Tyyli, joka kääntää sarakkeet puhelimella allekkain -->
-            <style>
-                @media (max-width: 768px) {
-                    .miksi-grid {
-                        grid-template-columns: 1fr !important;
-                    }
-                }
-            </style>
-
-            <!-- Kahden sarakkeen asettelu -->
-            <div class="miksi-grid" style="display: grid; grid-template-columns: 1fr 280px; gap: 24px; align-items: start; margin-bottom: 20px;">
-                
-                <!-- Vasen sarake: Tekstit -->
-                <div>
-                    <p style="font-size: 15.5px; color: #334155; line-height: 1.7; margin-top: 0; margin-bottom: 14px;">
-                       Kun osaaminen ja työn jälki tulevat näkyviksi, asiakkaiden on helpompi löytää yrityksesi, tutustua sinuun ja oppia luottamaan osaamiseesi. Näin syntyy mahdollisuuksia uusiin asiakassuhteisiin ja yrityksen kasvuun.
-                    </p>
-                    <p style="font-size: 15px; color: var(--text-muted); line-height: 1.6; margin-bottom: 14px;">
-                        Sinun ei tarvitse enää valita hyvän työn tekemisen ja sen markkinoinnin välillä. SolOne auttaa pitämään yrityksesi näkyvillä,<strong> jotta voit keskittyä siihen, mikä on sinulle tärkeää.</strong>
-                    </p>
-                    <p style="font-size: 15px; color: #334155; line-height: 1.6; margin-bottom: 18px;">
-                        Vähemmän aikaa somejulkaisujen kirjoittamiseen ja tekniseen säätämiseen – enemmän aikaa asiakkaillesi ja sille, minkä osaat parhaiten.
-                    </p>
-                    <div style="background-color: #f0f9ff; border: 1px solid #bae6fd; border-left: 4px solid #0284c7; border-radius: 8px; padding: 12px 14px; font-size: 14px; line-height: 1.5; color: #0f172a; margin-bottom: 0;">
-                        <strong style="white-space: nowrap; display: inline-block;">Sinä teet hyvää työtä.</strong> 
-                        <span style="color: #0284c7; font-weight: 700; white-space: nowrap; display: inline-block;">SolOne auttaa tekemään sen näkyväksi.</span>
-                    </div>
-                </div>
-
-                <!-- Oikea sarake: Kuva -->
-                <div style="border-radius: 12px; overflow: hidden; border: 1px solid var(--border-color); box-shadow: 0 4px 12px rgba(0,0,0,0.06); background: #ffffff;">
-                    <img src="pasisahaa2.jpeg" alt="Pasi Solonen työssä" style="width: 100%; height: auto; display: block;">
-                    <div style="background: #f1f5f9; padding: 8px; font-size: 12px; color: var(--text-muted); text-align: center;">
-                        Pasi Solonen – SolOne HR & Business
-                    </div>
-                </div>
-
-            </div>
-           
-            <!-- ESITTELYVIDEO -->
-            <div style="position: relative; width: 100%; padding-bottom: 56.25%; height: 0; margin: 25px 0 24px 0; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08); border: 1px solid var(--border-color);">
-                <iframe 
-                    src="https://www.youtube-nocookie.com/embed/zTITAB-SXLE?rel=0"
-                    title="SolOne esittelyvideo" 
-                    style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;" 
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
-                    allowfullscreen>
-                </iframe>
-            </div>  
-
-            <div class="hero-nappiryhma" style="justify-content: flex-start; margin-top: 15px;">
-                <a href="#tyokalut" class="btn-cta-primary" style="font-size: 14px;">Tutustu Pika- ja Valvomo-työkaluihin ↓</a>
-                <a href="somevalvomo_demo.html" class="btn-cta-secondary" style="font-size: 14px; border: 2px solid #cbd5e1;">Kokeile demoa</a>
-            </div>
-        </div>
-
-        <!-- TYÖKALUT: KAKSI TYÖKALUA, YKSI SUJUVA KOKONAISUUS -->
-        <div id="tyokalut" class="card" style="border-top: 4px solid var(--primary); padding: 36px 28px;">
-            
-            <!-- YLÄOSA: KESKITETTY OTSIKKO JA ESITTELYTEKSTI -->
-            <div style="text-align: center; max-width: 720px; margin: 0 auto 34px auto;">
-                <span class="badge" style="letter-spacing: 1px;">TYÖKALUT</span>
-                <h2 style="font-size: 26px; color: var(--text-main); margin: 6px 0 14px 0; font-weight: 800;">
-                    Kaksi työkalua. <span style="color: var(--primary);">Yksi sujuva kokonaisuus.</span>
-                </h2>
-                <p style="color: #334155; font-size: 15px; font-weight: 500; line-height: 1.6; margin: 0 0 6px 0;">
-                    SolOne auttaa tekemään työsi näkyväksi siellä, missä työ tapahtuu.
-                </p>
-                <p style="color: var(--text-muted); font-size: 14.5px; line-height: 1.6; margin: 0 0 8px 0;">
-                    Ota kuva ja tallenna ajatuksesi kirjoittamalla tai sanelemalla suoraan puhelimellasi. Luo julkaisuja, viimeistele niitä ja hallitse näkyvyyttäsi yhdessä paikassa.
-                </p>
-                <p style="color: var(--primary); font-size: 14px; font-weight: 600; margin: 0;">
-                    SolOne Pika ja SolOne Valvomo sisältyvät kaikkiin paketteihin.
-                </p>
-            </div>
-
-            <!-- KAKSI RINNAKKAISTA KORTTIA -->
-            <div class="grid" style="gap: 22px; margin-bottom: 24px;">
-                
-                <!-- KORTTI 1: SOLONE PIKA -->
-                <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: 14px; padding: 26px 22px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
-                    <div>
-                        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 14px;">
-                            <div style="width: 44px; height: 44px; background: #0284c7; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: white; font-size: 20px;">
-                                ⚡
-                            </div>
-                            <div>
-                                <h3 style="margin: 0; font-size: 20px; color: var(--text-main);">
-                                    SolOne <span style="color: var(--primary);">Pika</span>
-                                </h3>
-                                <span style="font-size: 13px; color: var(--text-muted); font-weight: 500;">Taltioi ja luonnostele kentällä.</span>
-                            </div>
-                        </div>
-
-                        <p style="font-size: 14px; color: #475569; line-height: 1.6; margin-bottom: 18px;">
-                            Ota kuva ja kirjaa ajatuksesi talteen suoraan puhelimellasi, sieltä missä työsi tapahtuu. SolOne auttaa muuttamaan hetken julkaisuluonnokseksi. Voit tehdä myös pika-julkaisun tai jatkaa sisällön viimeistelyä SolOne Valvomossa.
-                        </p>
-
-                        <ul class="ominaisuus-lista" style="margin-bottom: 22px;">
-                            <li>Ota kuvia ja tallenna ideat</li>
-                            <li>Luo julkaisu luonnoksena</li>
-                            <li>Tee pika-julkaisu (tarvittaessa)</li>
-                            <li>Jatka muokkausta Valvomossa</li>
-                        </ul>
-                    </div>
-
-                    <a href="pikasyotto_demo.html" class="btn-cta-primary" style="text-align: center; padding: 11px 18px; font-size: 14px;">
-                        Tutustu SolOne Pikaan →
-                    </a>
-                </div>
-
-                <!-- KORTTI 2: SOLONE VALVOMO -->
-                <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: 14px; padding: 26px 22px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
-                    <div>
-                        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 14px;">
-                            <div style="width: 44px; height: 44px; background: #0f172a; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #38bdf8; font-size: 20px;">
-                                🎛️
-                            </div>
-                            <div>
-                                <h3 style="margin: 0; font-size: 20px; color: var(--text-main);">
-                                    SolOne <span style="color: var(--primary);">Valvomo</span>
-                                </h3>
-                                <span style="font-size: 13px; color: var(--text-muted); font-weight: 500;">Viimeistele, luo ja hallitse julkaisuja.</span>
-                            </div>
-                        </div>
-
-                        <p style="font-size: 14px; color: #475569; line-height: 1.6; margin-bottom: 18px;">
-                            Luo uusi julkaisu Uusi luonnos -toiminnolla tai jatka Pika-sovelluksessa aloittamaasi sisältöä. Muokkaa tekstiä, viimeistele julkaisu ja hallitse sisältöjäsi yhdessä paikassa. Sinä päätät, mitä julkaistaan.
-                        </p>
-
-                        <ul class="ominaisuus-lista" style="margin-bottom: 22px;">
-                            <li>Luo uusia julkaisuja tai jatka luonnoksia</li>
-                            <li>Muokkaa ja viimeistele sisältöjä ennen julkaisua</li>
-                            <li>Hyödynnä tekoälyä ja yrityksesi brändityyliä</li>
-                        </ul>
-                    </div>
-
-                    <a href="somevalvomo_demo.html" class="btn-cta-secondary" style="text-align: center; padding: 11px 18px; font-size: 14px; border: 2px solid var(--primary); color: var(--primary);">
-                        Tutustu SolOne Valvomoon →
-                    </a>
-                </div>
-            </div>
-
-            <!-- ALAPUOLEN HYÖTYLAATIKKO: ENEMMÄN AIKAA OLENNAISEEN -->
-            <div style="background-color: #f0f9ff; border: 1px solid #bae6fd; border-left: 4px solid #0284c7; border-radius: 10px; padding: 14px 16px; display: flex; align-items: flex-start; gap: 12px;">
-                <div style="font-size: 24px; line-height: 1; flex-shrink: 0; margin-top: 2px;">⏱️</div>
-                <div style="flex: 1; min-width: 0;">
-                    <strong style="display: block; font-size: 15px; color: #0f172a; margin-bottom: 3px;">
-                        Enemmän aikaa olennaiseen.
-                    </strong>
-                    <span style="font-size: 13.5px; color: #475569; line-height: 1.5; display: block; word-break: normal;">
-                        Sinun ei tarvitse tehdä enemmän markkinointia. SolOne auttaa tekemään arjen työsi näkyväksi.
-                    </span>
-                </div>
-            </div>
-
-        </div>
-
-        <!-- SOLONE PERSONAL -NOSTO ETUSIVULLA -->
-        <div class="card" style="background: linear-gradient(to bottom right, #ffffff, #f0f9ff); border: 2px solid #bae6fd; margin-bottom: 40px;">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
-                <div style="flex: 1; min-width: 280px;">
-                    <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
-                        <span class="badge" style="background: #0284c7; color: white;">KULUTTAJILLE & YKSITYISHENKILÖILLE</span>
-                        <span class="badge" style="background-color: #fef3c7; color: #92400e; border: 1px solid #fde68a;">🚀 TULOSSA Q1 2027</span>
-                    </div>
-                    <h2 style="font-size: 24px; color: var(--text-main); margin: 8px 0 10px 0; font-weight: 800;">
-                        SolOne <span style="color: var(--primary);">Personal</span> Edition
-                    </h2>
-                    <p style="font-size: 17px; font-weight: 700; color: #1e3a8a; margin: 0 0 12px 0;">
-                        Julkaise ajatuksesi – omalla äänelläsi ja omalla kielelläsi.
-                    </p>
-                    <p style="font-size: 15px; color: #475569; line-height: 1.6; margin: 0 0 16px 0;">
-                        Kerro ajatuksesi sanelemalla se laitteellesi omalla kielelläsi tai kirjoita kuvaus siitä, mitä haluat sanoa. Tekoäly muotoilee siitä sujuvan julkaisuluonnoksen haluamallasi tyylillä, ja sinä tarkistat ja hyväksyt sisällön aina ennen julkaisua.
-                    </p>
-                    <div style="display: flex; gap: 12px; flex-wrap: wrap;">
-                        <a href="personal.html" class="btn-cta-primary" style="padding: 10px 20px; font-size: 14px;">Lue lisää Personal-paketista →</a>
-                        <a href="yhteystiedot.html" class="btn-cta-secondary" style="padding: 10px 20px; font-size: 14px; border: 2px solid #cbd5e1;">Kysy lisää</a>
-                    </div>
-                </div>
-                <div style="width: 120px; text-align: center; display: flex; align-items: center; justify-content: center; background: #e0f2fe; border-radius: 12px; padding: 20px; flex-shrink: 0;">
-                    <span style="font-size: 48px;">🎙️</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- PALVELUPAKETIT -->
-        <div id="paketit" class="card">
-            <div style="text-align: center; margin-bottom: 28px;">
-                <span class="badge" style="background-color: #fef3c7; color: #92400e; border: 1px solid #fde68a;">
-                    🚀 KEHITYSVAIHE • TULOSSA VUODENVAIHTEESSA 2026–2027
-                </span>
-                <h2 style="font-size: 24px; color: var(--text-main); margin: 6px 0 8px 0;">Palvelupaketteja kehitetään – avaus vuodenvaihteessa 2027</h2>
-                <p style="color: var(--text-muted); font-size: 14.5px; max-width: 650px; margin: 0 auto; line-height: 1.6;">
-                    SolOne palvelupaketteja kehitetään parhaillaan. Tavoitteena on avata paketit kaikkien saataville vuodenvaihteen ja alkuvuoden 2027 aikana. Tutustu tuleviin ratkaisuihin ennakkoon:
-                </p>
-            </div>
-
-            <div class="grid">
-                <!-- Paketti 1: Tekijä -->
-                <div class="hinta-kortti">
-                    <div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                            <span class="badge" style="background: #f1f5f9; color: #334155; margin-bottom: 0;">YKSINYRITTÄJÄLLE / AMMATINHARJOITTAJALLE</span>
-                            <span style="font-size: 11px; font-weight: 700; color: #0284c7; background: #e0f2fe; padding: 2px 7px; border-radius: 4px;">Tulossa Q1/2027</span>
-                        </div>
-                        <h3 style="margin: 0; font-size: 19px; color: var(--text-main);">SolOne Tekijä</h3>
-                        <p style="font-size: 12.5px; color: var(--text-muted); margin: 8px 0 0 0;">Suunniteltu liikkuville asentajille, remontoijille, kädentaitajille ja asiantuntijoille, jotka tekevät työn itse eivätkä ehdi istua koneen ääressä.</p>
-                        <div class="hinta-hinta">
-                            Alkaen n. 29 € / kk
-                            <span>(Alustava hinta-arvio, ALV 0 %)</span>
-                        </div>
-                        <ul class="ominaisuus-lista">
-                            <li>1 Meta-kanavapari (FB & IG) + LinkedIn</li>
-                            <li><strong>Oma Brändiääni</strong></li>
-                            <li><strong>SolOne Pika</strong> & <strong>SolOne Valvomo</strong></li>
-                            <li><strong>Äänisanelu, kuvaäly ja monikielisyys</strong></li>
-                            <li>Tekoälyn tekstinmuotoilu & <strong>älykkäät julkaisuprofiilit</strong></li>
-                            <li><strong>SolOne Valvomo</strong> (1 käyttäjätili)</li>
-                            <li>Ajastukset ja pikajulkaisu</li>
-                        </ul>
-                    </div>
-                    <a href="palvelupaketit.html#tekija" class="btn-cta-primary" style="text-align: center; font-size: 13.5px; padding: 10px;">Lue lisää Tekijä-paketista</a>
-                </div>
-
-                <!-- Paketti 2: Palveluyritys -->
-                <div class="hinta-kortti">
-                    <div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                            <span class="badge" style="background: #e0f2fe; color: #0369a1; margin-bottom: 0;">KIVIJALKA & PALVELUT</span>
-                            <span style="font-size: 11px; font-weight: 700; color: #0284c7; background: #e0f2fe; padding: 2px 7px; border-radius: 4px;">Tulossa Q1/2027</span>
-                        </div>
-                        <h3 style="margin: 0; font-size: 19px; color: var(--text-main);">SolOne Palveluyritys</h3>
-                        <p style="font-size: 12.5px; color: var(--text-muted); margin: 8px 0 0 0;">Myymälöille, korjaamoille, paikallisille palveluyrityksille ja monitoimijoille, joilla on useampi toimipiste tai useita sivuja hallinnoitavana.</p>
-                        <div class="hinta-hinta">
-                            Alkaen n. 49 € / kk
-                            <span>(Alustava hinta-arvio, ALV 0 %)</span>
-                        </div>
-                        <ul class="ominaisuus-lista">
-                            <li>3 brändiä tai 9 sivua (Meta FB/IG + LinkedIn)</li>
-                            <li><strong>Oma Brändiääni</strong></li>
-                            <li><strong>SolOne Pika</strong> & <strong>SolOne Valvomo</strong></li>
-                            <li><strong>Äänisanelu, kuvaäly ja monikielisyys</strong></li>
-                            <li>5 käyttäjätiliä</li>
-                            <li>Tekoälyn tekstinmuotoilu & <strong>älykkäät julkaisuprofiilit</strong></li>
-                            <li>Keskitetty monisivunäkymä</li>
-                            <li>Ajastukset ja pikajulkaisu</li>
-                        </ul>
-                    </div>
-                    <a href="palvelupaketit.html#palveluyritys" class="btn-cta-primary" style="text-align: center; font-size: 13.5px; padding: 10px;">Lue lisää Palveluyritys-paketista</a>
-                </div>
-
-                <!-- Paketti 3: Tiimi -->
-                <div class="hinta-kortti">
-                    <div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                            <span class="badge" style="background: #f1f5f9; color: #334155; margin-bottom: 0;">YHTEISÖILLE & SEUROILLE</span>
-                            <span style="font-size: 11px; font-weight: 700; color: #0284c7; background: #e0f2fe; padding: 2px 7px; border-radius: 4px;">Tulossa Q1/2027</span>
-                        </div>
-                        <h3 style="margin: 0; font-size: 19px; color: var(--text-main);">SolOne Tiimi</h3>
-                        <p style="font-size: 12.5px; color: var(--text-muted); margin: 8px 0 0 0;">Yhdistyksille, urheiluseuroille, yhteisöille ja useamman työntekijän tiimeille.</p>
-                        <div class="hinta-hinta">
-                            Alkaen n. 59 € / kk
-                            <span>(Alustava hinta-arvio, ALV 0 %)</span>
-                        </div>
-                        <ul class="ominaisuus-lista">
-                            <li>1 Meta-kanavapari (FB & IG) + LinkedIn</li>
-                            <li><strong>Oma Brändiääni</strong></li>
-                            <li><strong>SolOne Pika</strong> & <strong>SolOne Valvomo</strong></li>
-                            <li><strong>Äänisanelu, kuvaäly ja monikielisyys</strong></li>
-                            <li>20 kenttäsyöttäjää, koko tiimi voi tuottaa luonnoksia</li>
-                            <li>Yhteinen hyväksyntäjono Valvomossa</li>
-                            <li>3 pääkäyttäjää hallintaan ja hyväksyntään</li>
-                            <li>Tekoälyn tekstinmuotoilu & <strong>älykkäät julkaisuprofiilit</strong></li>
-                            <li>Ajastukset ja pikajulkaisu</li>
-                        </ul>
-                    </div>
-                    <a href="palvelupaketit.html#tiimi" class="btn-cta-primary" style="text-align: center; font-size: 13.5px; padding: 10px;">Lue lisää Tiimi-paketista</a>
-                </div>
-            </div>
-        </div>
-
-        <!-- UUTISET & AJANKOHTAISTA -OSIO -->
-        <div id="uutiset" class="card" style="margin-top: 25px; margin-bottom: 35px;">
-            <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 22px; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
-                <div>
-                    <span class="badge" style="background-color: #f1f5f9; color: #334155;">AJANKOHTAISTA & KEHITYS</span>
-                    <h2 style="margin: 4px 0 0 0; font-size: 21px; color: var(--text-main);">SolOne Uutiset 📢</h2>
-                </div>
-                <span style="font-size: 13px; color: var(--text-muted);">Viimeisimmät päivitykset, ominaisuudet ja ratkaisut</span>
-            </div>
-
-            <!-- KAKSI VIIMEISINTÄ UUTISTA AINA NÄKYVILLÄ -->
-            <div id="uutiset-sailio" class="grid">
-                <!-- Uusin uutinen: Monikielisyys ja tarkastusteksti (18.11.2026) -->
-                <div class="uutis-kortti">
-                    <div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                            <span style="font-size: 12px; font-weight: bold; color: #0284c7;">Tekoäly & Monikielisyys</span>
-                            <span style="font-size: 12px; color: var(--text-muted);">18.11.2026</span>
-                        </div>
-                        <h3 style="font-size: 16px; margin: 0 0 8px 0; color: var(--text-main);">SolOne kehittyy – monikielinen sisällöntuotanto ja tarkastusteksti toteutettu!</h3>
-                        <p style="font-size: 13.5px; color: var(--text-muted); margin: 0; line-height: 1.55;">
-                            Kerro asiasi omalla kielelläsi ja luo julkaisuluonnos haluamallasi kielellä. Uusi tarkastusteksti auttaa arvioimaan käännöksen sisältöä ennen hyväksyntää. Jälleen askel kohti valmista SolOnea!
-                        </p>
-                    </div>
-                    <div class="uutis-kanavat" style="display: flex; gap: 6px; margin-top: 14px; padding-top: 10px; border-top: 1px solid #e2e8f0; font-size: 11.5px; color: var(--text-muted);">
-                        <span>🌍 Monikielisyys</span> • <span>💻 Valvomo</span>
-                    </div>
-                </div>
-
-                <!-- Toiseksi uusin uutinen: Meta-hyväksyntä (26.10.2026) -->
-                <div class="uutis-kortti">
-                    <div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                            <span style="font-size: 12px; font-weight: bold; color: #0284c7;">Meta & Kehitys</span>
-                            <span style="font-size: 12px; color: var(--text-muted);">26.10.2026</span>
-                        </div>
-                        <h3 style="font-size: 16px; margin: 0 0 8px 0; color: var(--text-main);">Visiosta todellisuudeksi – SolOne saanut Metan hyväksynnän!</h3>
-                        <p style="font-size: 13.5px; color: var(--text-muted); margin: 0; line-height: 1.55;">
-                            SolOne on saanut Metan hyväksynnän Facebook Login -toiminnolle tuotantokäyttöön. Yhdistä Facebook-sivusi ja Instagram-ammattilaistilisi turvallisesti suoraan SolOneen.
-                        </p>
-                    </div>
-                    <div class="uutis-kanavat" style="display: flex; gap: 6px; margin-top: 14px; padding-top: 10px; border-top: 1px solid #e2e8f0; font-size: 11.5px; color: var(--text-muted);">
-                        <span>🌐 Meta Login</span> • <span>💻 Valvomo</span>
-                    </div>
-                </div>
-
-            </div>
-
-            <!-- AIKAISEMMAT UUTISET (PIILOTETTU OLETUKSENA) -->
-            <div id="aiemmat-uutiset" class="grid" style="display: none; margin-top: 20px;">
-                <!-- Aiempi uutinen: Oma brändiääni -->
-                <div class="uutis-kortti">
-                    <div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                            <span style="font-size: 12px; font-weight: bold; color: #8b5cf6;">Tekoäly & Brändi</span>
-                            <span style="font-size: 12px; color: var(--text-muted);">12.10.2026</span>
-                        </div>
-                        <h3 style="font-size: 16px; margin: 0 0 8px 0; color: var(--text-main);">Oma brändiääni -toiminto esittelyssä</h3>
-                        <p style="font-size: 13.5px; color: var(--text-muted); margin: 0; line-height: 1.55;">
-                            SolOnen tekoäly oppii yrityksesi ja brändisi oman äänensävyn, sanaston ja kohderyhmän. Luonnokset kuulostavat aina aidosti sinulta – ei geneeriseltä tekoälytekstiltä.
-                        </p>
-                    </div>
-                    <div class="uutis-kanavat" style="display: flex; gap: 6px; margin-top: 14px; padding-top: 10px; border-top: 1px solid #e2e8f0; font-size: 11.5px; color: var(--text-muted);">
-                        <span>✨ Älykkäät profiilit</span> • <span>💻 Valvomo</span>
-                    </div>
-                </div>
-                <!-- Pika -->
-                <div class="uutis-kortti">
-                    <div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                            <span style="font-size: 12px; font-weight: bold; color: var(--primary);">Mobiilipäivitys</span>
-                            <span style="font-size: 12px; color: var(--text-muted);">18.9.2026</span>
-                        </div>
-                        <h3 style="font-size: 16px; margin: 0 0 8px 0; color: var(--text-main);">SolOne Pika -kenttäsovellus julkaistu</h3>
-                        <p style="font-size: 13.5px; color: var(--text-muted); margin: 0; line-height: 1.55;">
-                            Uusi mobiilityökalu mahdollistaa kuvien taltioinnin ja sanelun suoraan työmaalta puhelimen kotinäytöltä sekunneissa. Tekoäly esikäsittelee julkaisut suoraan Valvomoon hyväksyttäväksi.
-                        </p>
-                    </div>
-                    <div class="uutis-kanavat" style="display: flex; gap: 6px; margin-top: 14px; padding-top: 10px; border-top: 1px solid #e2e8f0; font-size: 11.5px; color: var(--text-muted);">
-                        <span>🌐 Web</span> • <span>📱 PWA</span>
-                    </div>
-                </div>
-
-                <!-- GDPR & Konesalit -->
-                <div class="uutis-kortti">
-                    <div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                            <span style="font-size: 12px; font-weight: bold; color: #059669;">Tietosuoja & Infra</span>
-                            <span style="font-size: 12px; color: var(--text-muted);">9.9.2026</span>
-                        </div>
-                        <h3 style="font-size: 16px; margin: 0 0 8px 0; color: var(--text-main);">Varmistamme GDPR:n toteutumisen – data pysyy EU-alueen konesaleissa</h3>
-                        <p style="font-size: 13.5px; color: var(--text-muted); margin: 0; line-height: 1.55;">
-                            SolOnen pilvi- ja tietokantaratkaisut on rakennettu varmistamaan, että kaikki asiakasdata tallennetaan ja käsitellään turvallisesti EU:n alueella sijaitsevissa konesaleissa.
-                        </p>
-                    </div>
-                    <div class="uutis-kanavat" style="display: flex; gap: 6px; margin-top: 14px; padding-top: 10px; border-top: 1px solid #e2e8f0; font-size: 11.5px; color: var(--text-muted);">
-                        <span>🌐 Web</span> • <span>💼 LinkedIn</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- AVAA / SULJE -PAINIKE -->
-            <div style="text-align: center; margin-top: 24px;">
-                <button id="btn-toggle-uutiset" onclick="toggleAiemmatUutiset()" style="background: transparent; border: 1px solid var(--border-color); color: #334155; padding: 9px 18px; border-radius: 8px; font-size: 13.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s;">
-                    <span>Näytä aikaisemmat uutiset</span>
-                    <span id="uutiset-nuoli" style="transition: transform 0.2s;">↓</span>
-                </button>
-            </div>
-        </div>
-
-        <!-- ALABANNERI -->
-        <div class="bottom-banner">
-            <div class="bottom-banner-sisalto">
-                <h3 style="margin: 0 0 8px 0; font-size: 19px; color: #ffffff;">Haluatko testata <span style="color: #38bdf8;">maksutta?</span></h3>
-                <p style="margin: 0 0 18px 0; color: #e2e8f0; font-size: 13.5px;">Ota yhteyttä ja kokeile, miten helppoa säännöllinen somenäkyvyys voi olla!</p>
-                <div style="display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;">
-                    <a href="mailto:info@solone.fi" style="color: white; background: #0284c7; padding: 7px 14px; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: bold;">✉️ info@solone.fi</a>
-                    <a href="https://www.solone.fi" target="_blank" rel="noopener noreferrer" style="color: white; background: rgba(255,255,255,0.15); padding: 7px 14px; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: bold;">🌐 www.solone.fi</a>
-                    <a href="https://www.facebook.com/Sol1One" target="_blank" rel="noopener noreferrer" style="color: white; background: rgba(255,255,255,0.15); padding: 7px 14px; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: bold; display: inline-flex; align-items: center; gap: 6px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="vertical-align: middle;"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg> Facebook</a>
-                    <a href="https://www.instagram.com/solone.fi/" target="_blank" rel="noopener noreferrer" style="color: white; background: rgba(255,255,255,0.15); padding: 7px 14px; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: bold; display: inline-flex; align-items: center; gap: 6px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="vertical-align: middle;"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg> Instagram</a>
-                    <a href="https://www.youtube.com/@SolOne-info" target="_blank" rel="noopener noreferrer" style="color: white; background: rgba(255,255,255,0.15); padding: 7px 14px; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: bold; display: inline-flex; align-items: center; gap: 6px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" style="vertical-align: middle;"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg> YouTube</a>
-                </div>
-            </div>
-        </div>
-
-        <!-- FOOTER -->
-        <footer class="footer">
-            <p><strong><span style="color: #0f172a; font-weight: 700;">Sol</span><span style="color: #0284c7; font-weight: 700;">One</span> HR & Business</strong></p>
-            <p style="margin: 5px 0;">SolOne Automaatioratkaisut</p>
-            <p style="margin: 5px 0; font-size: 13px; color: var(--text-muted);">Y-tunnus: 1391767-8</p>
-            <p style="margin: 10px 0; font-size: 13px;">
-                <a href="vastuullisuus.html" style="color: var(--text-muted); text-decoration: none;">Vastuullisuus</a>
-                <span style="color: var(--border-color); margin: 0 8px;">|</span>
-                <a href="tietosuoja.html" style="color: var(--text-muted); text-decoration: none;">Tietosuojaseloste</a>
-                <span style="color: var(--border-color); margin: 0 8px;">|</span>
-                <a href="tilausehdot.html" style="color: var(--text-muted); text-decoration: none;">Tilausehdot</a>
-                <span style="color: var(--border-color); margin: 0 8px;">|</span>
-                <a href="kayttoehdot.html" style="color: var(--text-muted); text-decoration: none;">Käyttöehdot</a>
-            </p>
-            <p style="font-size: 12px; color: #94a3b8; margin-top: 15px;">&copy; SolOne. Kaikki oikeudet pidätetään.</p>
-        </footer>
-    </div>
-
-<!-- Keskitetty navigaatio- ja kääntäjäskripti -->
-    <script src="header.js"></script>
+<html lang="fi"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><meta content="SolOne auttaa luomaan ja hallitsemaan somejulkaisuja tekoälyn avulla." data-i18n-content="SolOne – tekoälyavusteisen somejulkaisemisen etusivun suunnitteluprototyyppi." name="description"/><title data-i18n-title="SolOne – etusivun esikatselu 5">SolOne – tekoälyavusteinen somejulkaiseminen</title>
+<style>
+:root{--navy:#0f172a;--navy2:#16243b;--blue:#0284c7;--cyan:#38bdf8;--sky:#eaf7fd;--ink:#17263d;--muted:#52647a;--line:#dce5ed;--white:#fff;--paper:#f6f9fc;--max:1180px;--r:24px}*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:96px}body{margin:0;font:16px/1.65 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:white}button,a{-webkit-tap-highlight-color:transparent}a{color:inherit;text-decoration:none}a:focus-visible,button:focus-visible{outline:3px solid #f59e0b;outline-offset:4px}button{font:inherit;cursor:pointer}img{display:block;width:100%;height:auto}svg{display:block}.wrap{max-width:var(--max);padding-inline:32px;margin-inline:auto}.preview{background:#e8f4fc;color:#17496b;font-size:12px;letter-spacing:.02em;text-align:center;padding:7px 16px}.nav{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid var(--line)}.navin{min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:24px}.brand{font-size:35px;font-weight:800;letter-spacing:-.06em;line-height:1}.brand b{color:#1e3a8a}.brand span{color:var(--blue)}.navlinks{display:flex;align-items:center;gap:24px;font-size:14px;font-weight:650}.navlinks a:not(.btn):hover{color:var(--blue)}.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:12px 22px;min-height:48px;border-radius:12px;font-weight:700;font-size:15px;border:1px solid transparent;line-height:1.35;transition:background .18s,transform .18s}.btn:hover{transform:translateY(-2px)}.primary{background:#0369a1;color:white}.primary:hover{background:#075985}.secondary{border-color:#66788e;color:white;background:transparent}.secondary:hover{background:#ffffff12}.outline{border-color:#91adbf;color:#075985;background:white}.outline:hover{background:var(--sky)}.menu{display:none;background:none;border:0;padding:12px;color:var(--navy)}.icon{width:26px;height:26px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}.icon.small{width:18px;height:18px}.hero{padding-block:0;background:radial-gradient(ellipse at 86% 30%,#183b55 0%,transparent 45%),linear-gradient(120deg,#0f172a,#132237);color:white;overflow:hidden}.heroin{display:grid;grid-template-columns:1.03fr 1fr;gap:60px;align-items:center;padding-top:74px;padding-bottom:78px}.eyebrow{font-size:12px;font-weight:800;letter-spacing:.15em;text-transform:uppercase;color:#087eae;margin:0 0 15px}.hero .eyebrow,.road .eyebrow{color:var(--cyan)}h1,h2,h3,p{margin:0}h1{font-size:clamp(38px,4.6vw,63px);line-height:1.1;letter-spacing:-.045em;font-weight:770;max-width:720px}h2{font-size:clamp(29px,3.35vw,44px);line-height:1.16;letter-spacing:-.035em;font-weight:760}h3{font-size:19px;line-height:1.35;letter-spacing:-.015em}.lead{font-size:19px;line-height:1.6;color:#cbd5e1;margin-top:22px;max-width:570px}.hero .promise{font-size:21px;font-weight:700;color:#e0f2fe;margin-top:24px}.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}.hero-visual{position:relative;padding:16px 0 38px}.photo-frame{border-radius:25px;overflow:hidden;border:1px solid #ffffff27;box-shadow:0 24px 70px #0005}.photo-frame img{aspect-ratio:1.65;object-fit:cover}.photo-label{display:flex;gap:10px;align-items:center;background:#f8fafc;color:var(--navy);border-radius:14px;box-shadow:0 12px 32px #0003;padding:15px 19px;position:absolute;bottom:12px;left:20px;right:20px}.photo-label .icon{color:var(--blue);width:32px;height:32px}.photo-label strong{display:block;font-size:15px;line-height:1.25}.photo-label small{display:block;font-size:12px;color:var(--muted);margin-top:4px}.tiny{font-size:12px;color:#aabed0;margin-top:18px}.benefitbar{border-bottom:1px solid var(--line);background:#f8fbfd}.benefitin{display:grid;grid-template-columns:repeat(3,1fr);padding-block:21px;gap:16px}.benefit{display:flex;justify-content:center;align-items:center;gap:12px;font-size:14px;font-weight:650;color:#35485f}.benefit .icon{color:var(--blue)}section{padding-block:76px}.sectionhead{max-width:700px;margin-bottom:32px}.sectionhead p:not(.eyebrow){color:var(--muted);margin-top:15px;font-size:17px}.center{text-align:center;margin-inline:auto}.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.step{position:relative;border:1px solid var(--line);border-radius:20px;background:white;padding:25px 22px 24px;min-height:209px}.step .num{font-size:12px;color:#587488;font-weight:750;margin-bottom:16px;letter-spacing:.08em}.step .icon{width:36px;height:36px;color:var(--blue);margin-bottom:20px}.step p{font-size:14px;color:var(--muted);margin-top:9px}.step:not(:last-child):after{content:'›';position:absolute;z-index:1;right:-25px;top:82px;color:#90b3ca;background:white;width:32px;height:32px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;font-size:25px;line-height:1}.language{background:var(--sky)}.langgrid{display:grid;grid-template-columns:1.1fr .8fr;gap:80px;align-items:center}.langgrid p:not(.eyebrow){color:var(--muted);margin-top:17px;font-size:17px}.langgrid .subtitle{font-size:19px;font-weight:650;color:var(--ink)}.langposter{justify-self:center;width:min(100%,340px);border-radius:20px;overflow:hidden;box-shadow:0 20px 50px #234d6d25;border:1px solid #d5e7ee}.languages{display:flex;gap:8px;flex-wrap:wrap;margin-top:23px}.pill{padding:7px 12px;background:white;border:1px solid #b8d9eb;border-radius:999px;font-size:12px;font-weight:700;color:#075985}.featuregrid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.feature{border-top:3px solid #38bdf8;padding:22px 22px 25px;background:var(--paper);border-radius:0 0 16px 16px}.feature .icon{color:var(--blue);margin-bottom:16px;width:32px;height:32px}.feature p{color:var(--muted);font-size:15px;margin-top:10px}.road{background:var(--navy);color:#fff}.road .sectionhead{max-width:760px}.road .sectionhead p:not(.eyebrow){color:#c3d0df}.roadtop{display:flex;justify-content:space-between;align-items:end;gap:20px}.roadtop .sectionhead{margin-bottom:28px}.roadtop .btn{margin-bottom:28px}.road h2 .one{color:var(--cyan)}.roadcards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.story{background:#fff;color:var(--ink);border-radius:20px;overflow:hidden;border:1px solid #d4e4ee;display:flex;flex-direction:column}.storypic{height:170px;display:grid;place-items:center;position:relative;overflow:hidden;color:#e0f2fe;background:linear-gradient(135deg,#0d4969,#2585a8)}.storypic.green{background:linear-gradient(135deg,#214d56,#56999b)}.storypic.sand{background:linear-gradient(135deg,#4b586d,#718ca4)}.storypic:after{content:'';position:absolute;width:220px;height:220px;left:55%;top:-90px;border-radius:50%;border:1px solid #ffffff30;box-shadow:0 0 0 32px #ffffff0b,0 0 0 64px #ffffff0b}.storypic .icon{height:64px;width:64px;stroke-width:1.1}.sampletag{position:absolute;left:13px;top:13px;background:#0f172ad9;color:white;font-size:11px;padding:4px 9px;border-radius:5px;font-weight:700}.storybody{padding:21px;flex:1;display:flex;flex-direction:column;align-items:start}.storybody .category{color:#0874a4;font-size:11px;letter-spacing:.08em;font-weight:800;text-transform:uppercase;margin-bottom:7px}.storybody p{font-size:14px;color:var(--muted);margin-top:9px;margin-bottom:16px}.storybody button{margin-top:auto;border:0;background:transparent;color:#075985;font-weight:750;padding:0;display:flex;gap:7px;align-items:center;font-size:14px}.roadnote{margin-top:18px;color:#b9c9d9;font-size:13px;display:flex;gap:9px;align-items:start}.contact{background:var(--paper)}.contactbox{display:grid;grid-template-columns:minmax(0,1fr) 260px;align-items:center;gap:26px;padding:42px;border:1px solid var(--line);border-radius:24px;background:white}.contactbox p:not(.eyebrow){max-width:650px;color:var(--muted);margin-top:14px;font-size:17px}.contactbox .actions{margin-top:0;flex-direction:column;align-items:stretch}.contactbox .actions .smallnote{color:var(--muted);font-size:12px;max-width:245px;margin-top:3px}footer{background:#0b1322;color:#bcc9d8;padding:30px 0}.foot{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}.foot .brand b{color:white}.foot .brand span{color:var(--cyan)}.foot p{font-size:13px}.foot a:not(.brand){font-size:13px;color:#b9dcf4}dialog{border:0;border-radius:24px;padding:30px;max-width:560px;width:calc(100% - 32px);color:var(--ink);box-shadow:0 24px 100px #0005}dialog::backdrop{background:#0f172abf}dialog h2{font-size:27px;margin:12px 0}dialog p{margin:12px 0;color:var(--muted)}dialog .actions{justify-content:end}.close{background:white;border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:8px 15px}.screenreader{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}.skip:focus{position:fixed;top:6px;left:6px;width:auto;height:auto;background:white;color:#111;z-index:100;padding:12px}@media(max-width:900px){.wrap{padding-inline:24px}.navlinks{gap:15px;font-size:13px}.heroin{gap:28px;padding-block:54px}.langgrid{gap:32px}.steps{grid-template-columns:repeat(2,1fr)}.step:nth-child(2):after{display:none}.featuregrid{gap:12px}.roadcards{gap:12px}.contactbox{padding:26px}}@media(max-width:700px){html{scroll-padding-top:72px}.wrap{padding-inline:20px}.navin{min-height:66px}.brand{font-size:31px}.menu{display:block}.navlinks{display:none;position:absolute;top:100%;left:0;right:0;background:white;flex-direction:column;align-items:stretch;padding:16px 20px 22px;border-bottom:1px solid var(--line);gap:5px;box-shadow:0 15px 30px #15223816}.navlinks.open{display:flex}.navlinks a{padding:12px}.heroin{grid-template-columns:1fr;gap:24px;padding-block:43px 28px}.hero-visual{padding-top:0;padding-bottom:36px}.hero .promise{font-size:19px;margin-top:18px}.lead{font-size:17px;margin-top:16px}.actions{margin-top:23px}.photo-label{left:10px;right:10px;padding:12px 14px;bottom:9px}.benefitin{grid-template-columns:1fr;gap:13px;padding-block:20px}.benefit{justify-content:start}section{padding-block:48px}.sectionhead{margin-bottom:23px}.step{min-height:0;padding:18px 16px}.step .icon{width:31px;height:31px;margin-bottom:14px}.step h3{font-size:17px}.step p{font-size:13px}.step:not(:last-child):after{display:none}.langgrid{grid-template-columns:1fr;gap:28px}.langposter{width:min(72%,300px)}.featuregrid,.roadcards{grid-template-columns:1fr}.feature{padding:20px}.roadtop{display:block}.roadtop .btn{margin-bottom:22px}.storypic{height:160px}.contactbox{grid-template-columns:1fr;padding:25px}.contactbox .actions{align-items:flex-start}.contactbox .smallnote{max-width:none}.foot{align-items:flex-start;flex-direction:column;gap:10px}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}.btn:hover{transform:none}}
+
+/* Brändiohje: SolOne Bold 700, -0.1px, optinen O 1.05em. Viralliset värit. */
+:root{--navy:#0f172a;--navy2:#1e3a8a;--blue:#0284c7;--cyan:#38bdf8;--ink:#0f172a;--muted:#64748b;--paper:#f8fafc}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.brand,.road-brand{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-weight:700;letter-spacing:-.1px;line-height:1;white-space:nowrap;text-shadow:none}
+.brand{display:inline-block;padding:.8em; margin-inline-start:-.8em;font-size:35px;flex-shrink:0}
+.brand .sol{color:#1e3a8a;font-weight:700}.brand .one{color:#0284c7;font-weight:700}.optinen-o{display:inline-block;font-size:1.05em;vertical-align:-.01em}
+.foot .brand .sol,.road-brand .sol{color:#fff;font-weight:700}.foot .brand .one,.road-brand .one{color:#38bdf8;font-weight:700}
+.road-brand{display:inline-block;margin-inline-end:.8em}.road-suffix{font-weight:650;letter-spacing:-.02em}
+/* Darker existing CTA shade retained for legibility; official accent is --blue. */
+.navin{position:relative;min-height:90px;gap:12px}.nav-actions{display:flex;align-items:center;gap:12px}.menu{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:1px solid var(--line);border-radius:12px;background:white;padding:10px 15px;color:var(--ink);font-weight:700}.menu:hover,.menu[aria-expanded=true]{background:var(--paper);border-color:var(--blue)}.menu .icon{width:23px;height:23px}
+.navlinks{display:none;position:absolute;top:100%;left:32px;right:32px;z-index:20;background:white;border:1px solid var(--line);border-radius:0 0 20px 20px;box-shadow:0 18px 40px #0f172a20;padding:26px;max-height:calc(100dvh - 106px);overflow-y:auto;overscroll-behavior:contain;align-items:start;gap:24px;font-size:14px}.navlinks.open{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.menugroup{min-width:0}.menugroup h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 9px;padding:0 8px}.menugroup a{display:block;padding:9px 8px;border-radius:8px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}.menugroup a:hover,.menugroup a:focus-visible{background:var(--sky)}
+.contact-link{color:#0369a1;font-weight:700}.footlinks{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;border-top:1px solid #ffffff24;padding-top:18px;margin-top:8px}.footlinks>div{display:flex;gap:16px;flex-wrap:wrap}.footlinks a{font-size:13px;color:#b9dcf4}.footlinks a:hover{text-decoration:underline}
+html{scroll-padding-top:108px}@media(max-width:900px){.navlinks.open{grid-template-columns:repeat(2,minmax(0,1fr))}.navlinks{left:24px;right:24px}}
+@media(max-width:700px){.navin{min-height:78px}.brand{font-size:30px}.navlinks{left:12px;right:12px;padding:18px;gap:20px;max-height:calc(100dvh - 95px)}.nav-actions{gap:7px}.menu{padding:10px 12px}.nav-demo{font-size:13px;padding:9px 12px;min-height:44px}.nav-demo .icon{display:none}.road-brand{margin-inline-end:.4em}.footlinks>div{gap:10px 15px}html{scroll-padding-top:92px}}
+@media(max-width:420px){.navin{padding-inline:16px}.nav-demo{display:none}.navlinks.open{grid-template-columns:1fr}.menu{min-height:44px}.brand{font-size:30px}}
+
+/* K14 v3 – language selection, no production authentication or translation service. */
+.locale-switch{display:inline-flex;flex-shrink:0;gap:2px;background:#f8fafc;border:1px solid var(--line);border-radius:11px;padding:3px;align-items:center}.locale-switch button{border:0;background:transparent;color:var(--ink);font-size:13px;font-weight:700;min-width:36px;min-height:36px;padding:4px 7px;border-radius:7px}.locale-switch button[aria-pressed=true]{background:#0369a1;color:#fff}.locale-switch button:hover:not([aria-pressed=true]){background:var(--sky)}
+.langposter{position:relative;container-type:inline-size}.poster-local{display:none;position:absolute;inset:49.4% 0 0;background:linear-gradient(#65c5e8,#3caccf);padding:2% 10%;color:#fff}.poster-head{display:flex;flex-direction:column;gap:1cqw;font-size:7.3cqw;font-weight:700;line-height:1.16;letter-spacing:-.02em}.poster-head strong:nth-child(2){color:#062d41}.poster-local p[data-i18n]{font-size:3.28cqw;line-height:1.45;color:#062d41;font-weight:700;margin:3.4cqw 0 0}.poster-local strong{display:block}html:not([lang=fi]) .poster-local{display:block}
+@media(max-width:850px){.nav-demo{display:none}}@media(max-width:520px){.navin{gap:4px;padding-inline:16px;flex-wrap:wrap;justify-content:space-between}.nav-actions{gap:6px}.locale-switch button{min-width:29px;font-size:12px;padding:3px 5px}.menu{min-height:44px;padding:9px}.menu span{display:none}.brand{font-size:30px}}@media(max-width:340px){.navin{padding-inline:12px}.brand{font-size:26px}.nav-actions{gap:4px}.locale-switch button{min-width:27px}.menu{padding:7px}.menu .icon{width:20px}}
+
+/* K14 v4: visible customer portal link on every screen; no live authentication in preview. */
+.nav-login{flex-shrink:0;white-space:nowrap;font-size:14px;padding-inline:15px}.nav-login .icon{width:17px;height:17px}
+@media(max-width:1000px){.nav-demo{display:none}}
+@media(max-width:640px){.navin{display:grid;grid-template-columns: minmax(0,1fr) auto;gap:0 12px;padding-block:5px 9px;min-height:110px}.navin>.brand{grid-column:1;grid-row:1;justify-self:start;padding:.55em .8em}.nav-actions{display:contents}.nav-actions>.menu{grid-column:2;grid-row:1;justify-self:end;min-height:42px}.nav-actions>.locale-switch{grid-column:1;grid-row:2;justify-self:start}.nav-actions>.nav-login{grid-column:2;grid-row:2;justify-self:end;min-height:44px;font-size:13px;padding:8px 13px}.navlinks{max-height:calc(100dvh - 125px)}html{scroll-padding-top:130px}}
+
+/* Nykyisen kirjautumisen lomake ja asiakasportaalin toiminnot; muu v5-ilme säilyy. */
+.auth-wrap #portaali-lomake,.auth-wrap #salasanan-vaihto-laatikko{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;margin:16px 0 16px auto;max-width:380px;box-shadow:0 10px 24px #0f172a10}.auth-wrap #salasanan-vaihto-laatikko p{font-size:14px;color:var(--muted);margin:8px 0 12px}.lomake-kentta{display:block;width:100%;padding:10px 12px;margin:0 0 12px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}.auth-submit{width:100%;margin-bottom:8px}.auth-recover{display:block;margin:auto;border:0;background:transparent;color:#0369a1;font-size:13px;font-weight:600;padding:6px}.ilmoitus-pieni,.ilmoitus-onni{display:none;font-size:13px;margin:0 0 10px;font-weight:600;overflow-wrap:anywhere}.ilmoitus-pieni{color:#b91c1c}.ilmoitus-onni{color:#047857}#portaali-kirjautunut{align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}#portaali-kirjautunut .btn{font-size:12px;padding:8px 10px;min-height:40px}#kayttaja-tunnus{font-size:13px;color:var(--muted);max-width:160px;overflow-wrap:anywhere}.nav-actions:has(#portaali-kirjautunut[style*="flex"]) .nav-demo{display:none}
+@media(max-width:900px){.nav-actions:has(#portaali-kirjautunut[style*="flex"]){flex-wrap:wrap;justify-content:flex-end}}
+@media(max-width:640px){.nav-actions>#portaali-kirjautunut{grid-column:1/-1;grid-row:3;justify-self:end;width:100%;padding-top:7px}.nav-actions>#portaali-vieras{grid-column:2;grid-row:2;justify-self:end}.auth-wrap #portaali-lomake,.auth-wrap #salasanan-vaihto-laatikko{margin-left:auto;margin-right:auto}}
+
+/* K14 – hyväksytty yläpalkin päivitys. Vain navigaation asettelu. */
+.navin{gap:12px}
+.quicklinks{display:flex;align-items:center;justify-content:center;flex:1;gap:clamp(10px,1.3vw,20px);font-size:13px;font-weight:650;white-space:nowrap}
+.quicklinks a:hover,.quicklinks a:focus-visible{color:var(--blue)}
+.nav-actions{flex-shrink:0;gap:10px}
+.nav .header-icon-action{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;padding:5px 6px;border:0;border-radius:8px;background:transparent;color:var(--ink);font:inherit;font-weight:650;font-size:12px;line-height:1.2;text-align:center;white-space:nowrap;flex-shrink:0;cursor:pointer}
+.nav .header-icon-action .icon{width:26px;height:26px;color:var(--blue);stroke-width:1.7}
+.nav .header-icon-action:hover,.nav .header-icon-action[aria-expanded=true]{background:var(--sky)}
+.nav .header-icon-action[hidden]{display:none!important}
+.nav .header-icon-action span{display:inline}
+.navin:has(#portaali-kirjautunut[style*="flex"]){flex-wrap:wrap}
+.navin:has(#portaali-kirjautunut[style*="flex"]) .quicklinks{display:none}
+.navin:has(#portaali-kirjautunut[style*="flex"]) .nav-actions{flex:1;justify-content:flex-end;flex-wrap:wrap}
+@media(max-width:1100px){.quicklinks{display:none}}
+@media (min-width:641px) and (max-width:1100px){.navin{flex-wrap:wrap}.nav-actions{flex:1;justify-content:flex-end;flex-wrap:wrap}}
+@media(max-width:640px){
+ .navin{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+ .navin>.brand{grid-column:1/3;grid-row:1;justify-self:start}
+ .nav-actions>.locale-switch{grid-column:3/6;grid-row:1;justify-self:end}
+ .nav-actions>.nav-video{grid-column:1;grid-row:2}
+ .nav-actions>.nav-guides{grid-column:2;grid-row:2}
+ .nav-actions>.nav-faq{grid-column:3;grid-row:2}
+ .nav-actions>.menu{grid-column:4;grid-row:2;justify-self:stretch}
+ .nav-actions>#portaali-vieras{grid-column:5;grid-row:2;justify-self:stretch}
+ .nav-actions>#portaali-kirjautunut{grid-column:1/-1;grid-row:3}
+ .nav .header-icon-action{font-size:11px;min-height:44px;padding:4px 2px;white-space:normal;overflow-wrap:anywhere;min-width:0}
+ .nav .header-icon-action .icon{width:24px;height:24px}
+}
+@media(max-width:360px){.navin{gap:0 4px}.nav .header-icon-action{font-size:10px;padding:4px 3px}.navin>.brand{font-size:26px}}
+
+/* K14.3b – vain Road-osion oikeat julkaisukortit ja linkitys. */
+.road .eyebrow{color:#fb923c}.road-approved-logo{width:min(270px,100%);height:auto}.road .road-social{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-top:24px;color:#c3d0df;font-size:14px}.road-social a{color:#fff;border:1px solid #718096;border-radius:9px;padding:8px 14px;font-weight:700}.road-social a:hover{background:#ffffff12}.road-social a:focus-visible{outline:3px solid #fb923c}.road .storypic{height:auto;aspect-ratio:4/3;background:#0f172a}.road .storypic:after{display:none}.road .storypic img{width:100%;height:100%;object-fit:contain;display:block}.road .storybody .category{color:#9a3412}.road .storybody time{font-size:12px;color:var(--muted);margin-bottom:5px}.road .storybody a{margin-top:auto;color:#075985;font-weight:750;font-size:15px;display:inline-flex;align-items:center;gap:6px}.road .storybody a:hover{text-decoration:underline}.road .storybody .road-illustration{font-size:11px;color:#52647a;margin:0 0 8px}.road #roadFeedStatus[hidden]{display:none}.roadcards:has(>.story:only-child){grid-template-columns:minmax(0,1fr)}.roadcards:has(>.story:only-child)>.story{display:grid;grid-template-columns: minmax(0,250px) minmax(0,1fr);max-width:760px}.roadcards:has(>.story:only-child) .storypic{aspect-ratio:4/5}.roadcards:has(>.story:only-child) .storybody{padding:27px;justify-content:center}.roadcards:has(>.story:only-child) .storybody a{margin-top:0}.roadcards:has(>.story:only-child) h3{font-size:26px}.road .storybody p{max-width:55ch}.road noscript a{text-decoration:underline}@media(max-width:700px){.roadcards:has(>.story:only-child)>.story{display:flex;max-width:420px}.roadcards:has(>.story:only-child) .storypic{aspect-ratio:4/5}.roadcards:has(>.story:only-child) .storybody{padding:21px}.road-approved-logo{width:min(230px,100%)}}
+</style><link href="/solone-favicon.ico" rel="icon" type="image/x-icon"/><link href="/icon-192.2.png" rel="apple-touch-icon"/><link href="/icon-192.2.png" rel="icon" sizes="192x192" type="image/png"/></head>
+<body><a class="screenreader skip" href="#main"><span data-i18n="Siirry sisältöön">Siirry sisältöön</span></a>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="camera" viewbox="0 0 24 24"><path d="M4 6h4l2-3h4l2 3h4a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"></path><circle cx="12" cy="13" r="4"></circle></symbol><symbol id="spark" viewbox="0 0 24 24"><path d="M12 2 14.8 9.2 22 12 14.8 14.8 12 22 9.2 14.8 2 12 9.2 9.2 12 2Z"></path><path d="M5 2v4M3 4h4M19 18v4M17 20h4"></path></symbol><symbol id="check" viewbox="0 0 24 24"><rect height="18" rx="4" width="18" x="3" y="3"></rect><path d="m7 12 3 3 7-7"></path></symbol><symbol id="send" viewbox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4 20-7ZM11 13 22 2"></path></symbol><symbol id="globe" viewbox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><ellipse cx="12" cy="12" rx="4" ry="10"></ellipse><path d="M2 12h20"></path></symbol><symbol id="clock" viewbox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></symbol><symbol id="tool" viewbox="0 0 24 24"><path d="M14 6a5 5 0 0 0-6-4l3 3-3 3-3-3a5 5 0 0 0 5 6l9 9 3-3-9-9a5 5 0 0 0 1-2Z"></path></symbol><symbol id="shop" viewbox="0 0 24 24"><path d="M3 9 5 3h14l2 6M3 9v11h18V9M3 9h18M9 20v-6h6v6M9 3 8 9m7-6 1 6"></path></symbol><symbol id="users" viewbox="0 0 24 24"><circle cx="9" cy="7" r="3"></circle><path d="M2 20v-2a7 7 0 0 1 14 0v2M17 4a3 3 0 0 1 0 6m1 4c3 0 4 2 4 5"></path></symbol><symbol id="arrow" viewbox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"></path></symbol><symbol id="play" viewbox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="m10 8 6 4-6 4V8Z"></path></symbol><symbol id="mail" viewbox="0 0 24 24"><rect height="16" rx="3" width="20" x="2" y="4"></rect><path d="m3 6 9 7 9-7"></path></symbol><symbol id="menu" viewbox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"></path></symbol><symbol id="info" viewbox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M12 11v6m0-10h.01"></path></symbol></defs></svg>
+<header class="nav"><div class="wrap navin"><a aria-label="SolOne etusivu" class="brand notranslate" data-i18n-aria-label="SolOne etusivu" href="#main"><b class="sol">Sol</b><span class="one"><span class="optinen-o">O</span>ne</span></a><nav class="quicklinks" aria-label="Tutustu tällä sivulla" data-i18n-aria-label="Tutustu tällä sivulla"><a href="#toimii" data-i18n="Miten toimii?">Miten toimii?</a><a href="#kenelle" data-i18n="Kenelle?">Kenelle?</a><a href="#road">On the road</a><a href="#yhteys" data-i18n="Ota yhteyttä">Ota yhteyttä</a></nav><div class="nav-actions"><div aria-label="Sivuston kieli" class="locale-switch" data-i18n-aria-label="Sivuston kieli" role="group"><button aria-label="Suomi" aria-pressed="true" data-locale="fi" lang="fi" type="button">FI</button><button aria-label="English" aria-pressed="false" data-locale="en" lang="en" type="button">EN</button><button aria-label="Svenska" aria-pressed="false" data-locale="sv" lang="sv" type="button">SV</button></div><a class="header-icon-action nav-video" href="#sisalto-tulossa" data-coming-soon><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 8 6 4-6 4Z"/></svg><span data-i18n="Esittelyvideo">Esittelyvideo</span></a><button type="button" class="header-icon-action nav-guides" data-coming-soon><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M12 5C9 3 6 3 3 4v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Zm0 0v15"/></svg><span data-i18n="Ohjeet">Ohjeet</span></button><button type="button" class="header-icon-action nav-faq" data-coming-soon><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 0 1 6 0c0 2-3 2-3 4m0 3h.01"/></svg><span data-i18n="Usein kysyttyä">Usein kysyttyä</span></button><button aria-controls="navlinks" aria-expanded="false" aria-label="Avaa valikko" class="menu header-icon-action" data-i18n-aria-label="Avaa valikko" id="menuBtn" type="button"><svg aria-hidden="true" class="icon"><use href="#menu"></use></svg><span><span data-i18n="Valikko">Valikko</span></span></button><button type="button" class="nav-login header-icon-action" id="portaali-vieras" aria-expanded="false" aria-controls="portaali-lomake" onclick="vaihdaLomakeNakyvyys()"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span data-i18n="Kirjaudu">Kirjaudu</span></button><div id="portaali-kirjautunut" style="display:none"><span id="kayttaja-tunnus" class="notranslate"></span><a class="btn outline" href="pikasyotto.html">Pika</a><a class="btn primary" href="somevalvomo.html"><span data-i18n="Avaa Somevalvomo">Avaa Somevalvomo</span></a><button type="button" class="btn outline" onclick="kirjauduUlos()"><span data-i18n="Ulos">Ulos</span></button></div></div><nav aria-label="Päävalikko" class="navlinks" data-i18n-aria-label="Päävalikko" id="navlinks"><div class="menugroup"><h3><span data-i18n="Tutustu tällä sivulla">Tutustu tällä sivulla</span></h3><a href="#main"><span data-i18n="Etusivu">Etusivu</span></a><a href="#toimii"><span data-i18n="Miten toimii?">Miten toimii?</span></a><a href="#monikielisyys"><span data-i18n="Monikielisyys">Monikielisyys</span></a><a href="#kenelle"><span data-i18n="Kenelle?">Kenelle?</span></a><a href="#road">SolOne on the road</a><a href="#yhteys"><span data-i18n="Ota yhteyttä">Ota yhteyttä</span></a></div><div class="menugroup"><h3><span data-i18n="Palvelut ja työkalut">Palvelut ja työkalut</span></h3><a href="https://www.solone.fi/palvelupaketit.html" rel="noopener noreferrer" target="_blank"><span data-i18n="Kaikki palvelupaketit">Kaikki palvelupaketit</span></a><a href="https://www.solone.fi/personal.html" rel="noopener noreferrer" target="_blank" data-i18n="SolOne Personal">SolOne Personal</a><a href="https://www.solone.fi/palvelupaketit.html#tekija" rel="noopener noreferrer" target="_blank" data-i18n="SolOne Tekijä">SolOne Tekijä</a><a href="https://www.solone.fi/palvelupaketit.html#palveluyritys" rel="noopener noreferrer" target="_blank" data-i18n="SolOne Palveluyritys">SolOne Palveluyritys</a><a href="https://www.solone.fi/palvelupaketit.html#tiimi" rel="noopener noreferrer" target="_blank" data-i18n="SolOne Tiimi">SolOne Tiimi</a><a href="https://www.solone.fi/pikasyotto_demo.html" rel="noopener noreferrer" target="_blank"><span data-i18n="SolOne Pika – demo">SolOne Pika – demo</span></a><a href="https://www.solone.fi/somevalvomo_demo.html" rel="noopener noreferrer" target="_blank"><span data-i18n="SolOne Valvomo – demo">SolOne Valvomo – demo</span></a></div><div class="menugroup"><h3><span data-i18n="Yritys">Yritys</span></h3><a href="#toimii"><span data-i18n="Työkalut">Työkalut</span></a><a href="https://www.solone.fi/solonentarina.html" rel="noopener noreferrer" target="_blank"><span data-i18n="SolOnen tarina">SolOnen tarina</span></a><a href="#portaali-lomake" id="menu-login"><span data-i18n="Kirjaudu">Kirjaudu</span></a><a href="#sisalto-tulossa" data-coming-soon><span data-i18n="Esittelyvideo">Esittelyvideo</span></a><a href="https://www.solone.fi/#uutiset" rel="noopener noreferrer" target="_blank" hidden style="display:none"><span data-i18n="Ajankohtaista">Ajankohtaista</span></a><a href="https://www.solone.fi/yhteystiedot.html" rel="noopener noreferrer" target="_blank"><span data-i18n="Yhteystiedot">Yhteystiedot</span></a><a href="https://www.solone.fi/vastuullisuus.html" rel="noopener noreferrer" target="_blank"><span data-i18n="Vastuullisuus">Vastuullisuus</span></a></div><div class="menugroup"><h3><span data-i18n="Seuraa SolOnea">Seuraa SolOnea</span></h3><a href="https://www.facebook.com/Sol1One" rel="noopener noreferrer" target="_blank">Facebook</a><a href="https://www.instagram.com/solone.fi/" rel="noopener noreferrer" target="_blank">Instagram</a><a href="https://www.youtube.com/@SolOne-info" rel="noopener noreferrer" target="_blank">YouTube</a><a href="https://www.linkedin.com/company/144572065/" rel="noopener noreferrer" target="_blank">LinkedIn</a></div></nav></div></header><div class="wrap auth-wrap">
+<div id="portaali-lomake" style="display:none" aria-label="Kirjaudu" data-i18n-aria-label="Kirjaudu">
+<div id="pika-virhe" class="ilmoitus-pieni" role="alert"></div><div id="pika-info" class="ilmoitus-onni" role="status"></div>
+<input type="email" id="pika-email" class="lomake-kentta" placeholder="Sähköposti" data-i18n-placeholder="Sähköposti" aria-label="Sähköposti" data-i18n-aria-label="Sähköposti" autocomplete="username">
+<input type="password" id="pika-password" class="lomake-kentta" placeholder="Salasana" data-i18n-placeholder="Salasana" aria-label="Salasana" data-i18n-aria-label="Salasana" autocomplete="current-password">
+<button type="button" class="btn primary auth-submit" onclick="suoritaKirjautuminen()" data-i18n="Kirjaudu">Kirjaudu</button>
+<button type="button" class="auth-recover" onclick="lahetaSalasananPalautus()" data-i18n="Unohditko salasanasi?">Unohditko salasanasi?</button></div>
+<div id="salasanan-vaihto-laatikko" style="display:none"><h3 data-i18n="Aseta uusi salasana">Aseta uusi salasana</h3><p data-i18n="Syötä uusi salasana tilillesi.">Syötä uusi salasana tilillesi.</p><div id="salasana-nollaus-virhe" class="ilmoitus-pieni" role="alert"></div><input type="password" id="uusi-salasana-kentta" class="lomake-kentta" placeholder="Uusi salasana (väh. 6 merkkiä)" data-i18n-placeholder="Uusi salasana (väh. 6 merkkiä)" aria-label="Uusi salasana (väh. 6 merkkiä)" data-i18n-aria-label="Uusi salasana (väh. 6 merkkiä)" autocomplete="new-password"><button type="button" class="btn primary auth-submit" onclick="tallennaUusiSalasana()" data-i18n="Tallenna uusi salasana">Tallenna uusi salasana</button></div></div>
+<main id="main"><section class="hero"><div class="wrap heroin"><div><p class="eyebrow"><span data-i18n="Enemmän aikaa olennaiseen">Enemmän aikaa olennaiseen</span></p><h1><span data-i18n="Sinä teet hyvää työtä. SolOne auttaa tekemään sen näkyväksi.">Sinä teet hyvää työtä. SolOne auttaa tekemään sen näkyväksi.</span></h1><p class="promise"><span data-i18n="Hyvä työ ansaitsee tulla näkyväksi.">Hyvä työ ansaitsee tulla näkyväksi.</span></p><p class="lead"><span data-i18n="Ota kuva, sanele tai kirjoita ajatuksesi. SolOne muotoilee julkaisuluonnoksen puolestasi. Sinä tarkistat, hyväksyt ja julkaiset.">Ota kuva, sanele tai kirjoita ajatuksesi. SolOne muotoilee julkaisuluonnoksen puolestasi. Sinä tarkistat, hyväksyt ja julkaiset.</span></p><div class="actions"><a class="btn primary" href="https://www.solone.fi/somevalvomo_demo.html" rel="noopener noreferrer" target="_blank"><span data-i18n="Kokeile demoa">Kokeile demoa</span> <svg class="icon small"><use href="#arrow"></use></svg></a><a class="btn secondary" href="#sisalto-tulossa" data-coming-soon><svg class="icon small"><use href="#play"></use></svg> <span data-i18n="Katso esittelyvideo">Katso esittelyvideo</span></a></div><p class="tiny"><span data-i18n="SolOne on kehitysvaiheessa. Tutustu toimintoihin demossa.">SolOne on kehitysvaiheessa. Tutustu toimintoihin demossa.</span></p></div><div class="hero-visual"><div class="photo-frame"><img alt="Puhelimessa työmaalta otettu valokuva ja kannettavalla tietokoneella sama kuva sosiaalisen median julkaisussa." data-i18n-alt="Puhelimessa työmaalta otettu valokuva ja kannettavalla tietokoneella sama kuva sosiaalisen median julkaisussa." src="Rakennuskuva.png"/></div><div class="photo-label"><svg class="icon"><use href="#check"></use></svg><div><strong><span data-i18n="Yksi kuva. Yksi kertomus. Monta julkaisukanavaa.">Yksi kuva. Yksi kertomus. Monta julkaisukanavaa.</span></strong><small><span data-i18n="Arjen hetkistä valmiiksi julkaisuiksi.">Arjen hetkistä valmiiksi julkaisuiksi.</span></small></div></div></div></div></section>
+<div class="benefitbar"><div class="wrap benefitin"><div class="benefit"><svg class="icon"><use href="#clock"></use></svg> <span data-i18n="Säästä aikaa kirjoittamisessa">Säästä aikaa kirjoittamisessa</span></div><div class="benefit"><svg class="icon"><use href="#globe"></use></svg> <span data-i18n="Ilmaise itseäsi omalla kielelläsi">Ilmaise itseäsi omalla kielelläsi</span></div><div class="benefit"><svg class="icon"><use href="#check"></use></svg> <span data-i18n="Sinä päätät, mitä julkaistaan">Sinä päätät, mitä julkaistaan</span></div></div></div>
+<section id="toimii"><div class="wrap"><div class="sectionhead center"><p class="eyebrow"><span data-i18n="Yksinkertaista ja ihmisläheistä">Yksinkertaista ja ihmisläheistä</span></p><h2><span data-i18n="Näin SolOne toimii">Näin SolOne toimii</span></h2><p><span data-i18n="Julkaisun tekeminen alkaa siitä, mitä arjessasi oikeasti tapahtuu. Sinun ei tarvitse aloittaa tyhjästä tekstikentästä.">Julkaisun tekeminen alkaa siitä, mitä arjessasi oikeasti tapahtuu. Sinun ei tarvitse aloittaa tyhjästä tekstikentästä.</span></p></div><div class="steps"><article class="step"><p class="num"><span data-i18n="01 / ALOITA">01 / ALOITA</span></p><svg class="icon"><use href="#camera"></use></svg><h3><span data-i18n="Kuva ja viesti">Kuva ja viesti</span></h3><p><span data-i18n="Ota tai valitse kuva. Sanele tai kirjoita, mitä haluat kertoa.">Ota tai valitse kuva. Sanele tai kirjoita, mitä haluat kertoa.</span></p></article><article class="step"><p class="num"><span data-i18n="02 / MUOTOILE">02 / MUOTOILE</span></p><svg class="icon"><use href="#spark"></use></svg><h3><span data-i18n="AI-luonnos">AI-luonnos</span></h3><p><span data-i18n="Tekoäly muotoilee tekstin haluamallasi tyylillä ja kohdekielellä.">Tekoäly muotoilee tekstin haluamallasi tyylillä ja kohdekielellä.</span></p></article><article class="step"><p class="num"><span data-i18n="03 / TARKISTA">03 / TARKISTA</span></p><svg class="icon"><use href="#check"></use></svg><h3><span data-i18n="Tarkista ja hyväksy">Tarkista ja hyväksy</span></h3><p><span data-i18n="Viimeistele sisältö itse. Julkaisu on aina sinun päätöksesi.">Viimeistele sisältö itse. Julkaisu on aina sinun päätöksesi.</span></p></article><article class="step"><p class="num"><span data-i18n="04 / JULKAISE">04 / JULKAISE</span></p><svg class="icon"><use href="#send"></use></svg><h3><span data-i18n="Julkaise">Julkaise</span></h3><p><span data-i18n="Valitse sallitut Facebook- ja Instagram-kanavat ja julkaisuajankohta.">Valitse sallitut Facebook- ja Instagram-kanavat ja julkaisuajankohta.</span></p></article></div></div></section>
+<section class="language" id="monikielisyys"><div class="wrap langgrid"><div><p class="eyebrow"><span data-i18n="Oma ääni kuuluu">Oma ääni kuuluu</span></p><h2><span data-i18n="Oma kielesi.">Oma kielesi.</span><br/><span data-i18n="Oma viestisi.">Oma viestisi.</span><br/><span data-i18n="Maailmalle näkyväksi.">Maailmalle näkyväksi.</span></h2><p class="subtitle"><span data-i18n="Kirjoittamisen tai vieraan kielen ei tarvitse olla este näkyvyydelle.">Kirjoittamisen tai vieraan kielen ei tarvitse olla este näkyvyydelle.</span></p><p><span data-i18n="Kirjoita tai sanele ajatuksesi omalla äidinkielelläsi. SolOne muotoilee ja tarvittaessa kääntää tekstisi valitsemallesi kohdekielelle.">Kirjoita tai sanele ajatuksesi omalla äidinkielelläsi. SolOne muotoilee ja tarvittaessa kääntää tekstisi valitsemallesi kohdekielelle.</span></p><p><span data-i18n="Kun omakielinen tarkastusteksti muodostuu, voit tarkistaa viestin sisällön ennen julkaisemista. Oma brändiääni auttaa säilyttämään tunnistettavan ilmaisutapasi.">Kun omakielinen tarkastusteksti muodostuu, voit tarkistaa viestin sisällön ennen julkaisemista. Oma brändiääni auttaa säilyttämään tunnistettavan ilmaisutapasi.</span></p><div class="languages"><span class="pill">Suomi</span><span class="pill">English</span><span class="pill">Svenska</span><span class="pill"><span data-i18n="Alkuperäinen kieli">Alkuperäinen kieli</span></span></div></div><div class="langposter"><img alt="SolOnen monikielisyysmainos: Oma kielesi. Oma viestisi. Maailmalle näkyväksi." data-i18n-alt="SolOnen monikielisyysmainos: Oma kielesi. Oma viestisi. Maailmalle näkyväksi." loading="lazy" src="data:image/webp;base64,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"/><div aria-hidden="true" class="poster-local"><div class="poster-head"><strong data-i18n="Oma kielesi.">Oma kielesi.</strong><strong data-i18n="Oma viestisi.">Oma viestisi.</strong><strong data-i18n="Maailmalle näkyväksi.">Maailmalle näkyväksi.</strong></div><p data-i18n="Kirjoita tai sanele ajatuksesi omalla äidinkielelläsi. SolOne muotoilee ja tarvittaessa kääntää tekstisi esimerkiksi suomeksi.">Kirjoita tai sanele ajatuksesi omalla äidinkielelläsi. SolOne muotoilee ja tarvittaessa kääntää tekstisi esimerkiksi suomeksi.</p></div></div></div></section>
+<section id="kenelle"><div class="wrap"><div class="sectionhead center"><p class="eyebrow"><span data-i18n="Arjen tarpeisiin">Arjen tarpeisiin</span></p><h2><span data-i18n="Kenelle SolOne sopii?">Kenelle SolOne sopii?</span></h2><p><span data-i18n="Sinulle, joka haluat keskittyä varsinaiseen tekemiseesi ja kertoa siitä muille helpommin.">Sinulle, joka haluat keskittyä varsinaiseen tekemiseesi ja kertoa siitä muille helpommin.</span></p></div><div class="featuregrid"><article class="feature"><svg class="icon"><use href="#tool"></use></svg><h3><span data-i18n="Yksinyrittäjille ja ammattilaisille">Yksinyrittäjille ja ammattilaisille</span></h3><p><span data-i18n="Tee osaamisesi näkyväksi suoraan työsi ääreltä, ilman pitkää kirjoitus- ja julkaisuprosessia.">Tee osaamisesi näkyväksi suoraan työsi ääreltä, ilman pitkää kirjoitus- ja julkaisuprosessia.</span></p></article><article class="feature"><svg class="icon"><use href="#shop"></use></svg><h3><span data-i18n="Palveluyrityksille">Palveluyrityksille</span></h3><p><span data-i18n="Kerro asiakkaillesi palveluistasi, yrityksesi arjesta ja ajankohtaisista asioista.">Kerro asiakkaillesi palveluistasi, yrityksesi arjesta ja ajankohtaisista asioista.</span></p></article><article class="feature"><svg class="icon"><use href="#users"></use></svg><h3><span data-i18n="Tiimeille ja yhteisöille">Tiimeille ja yhteisöille</span></h3><p><span data-i18n="Tuokaa yhdessä merkityksellinen toiminta näkyväksi. Jakakaa luonnostelun ja julkaisemisen tehtäviä.">Tuokaa yhdessä merkityksellinen toiminta näkyväksi. Jakakaa luonnostelun ja julkaisemisen tehtäviä.</span></p></article></div></div></section>
+<section class="road" id="road"><div class="wrap"><div class="roadtop"><div class="sectionhead"><p class="eyebrow"><span data-i18n="Matkan varrelta">Matkan varrelta</span></p><h2><img class="road-approved-logo" src="https://road.solone.fi/images/logo-tumma.svg" alt="SolOne on the road" width="829" height="406" loading="lazy"/></h2><p style="font-size:21px;font-weight:650;color:#e0f2fe"><span data-i18n="Siellä, missä tapahtuu.">Siellä, missä tapahtuu.</span></p><p><span data-i18n="Ihmisiä. Kohtaamisia. Tekemistä. Tuomme näkyväksi osaamista, yrittäjyyttä ja yhteisöllisyyttä siellä, missä liikumme.">Ihmisiä. Kohtaamisia. Tekemistä. Tuomme näkyväksi osaamista, yrittäjyyttä ja yhteisöllisyyttä siellä, missä liikumme.</span></p></div><a class="btn secondary" id="allStories" href="https://road.solone.fi/"><span data-i18n="Kaikki tarinat">Kaikki tarinat</span> <svg class="icon small" aria-hidden="true"><use href="#arrow"></use></svg></a></div><div class="roadcards" id="roadcards" aria-live="polite"></div><p class="roadnote" id="roadFeedStatus" role="status" data-i18n="Road-tarinoita ladataan…">Road-tarinoita ladataan…</p><noscript><p class="roadnote"><a href="https://road.solone.fi/">Tarina-arkisto / Story archive / Berättelsearkiv</a></p></noscript><div class="road-social"><span data-i18n="Seuraa matkaa">Seuraa matkaa</span><a href="https://www.facebook.com/soloneontheroad" target="_blank" rel="noopener noreferrer">Facebook</a><a href="https://www.instagram.com/soloneontheroad/" target="_blank" rel="noopener noreferrer">Instagram</a></div></div></section>
+<section class="contact" id="yhteys"><div class="wrap"><div class="contactbox"><div><p class="eyebrow"><span data-i18n="Visiosta toteutukseen">Visiosta toteutukseen</span></p><h2><span data-i18n="Tehdään tekemisesi näkyväksi.">Tehdään tekemisesi näkyväksi.</span></h2><p><span data-i18n="Haluatko tietää lisää SolOnesta tai keskustella siitä, miten se voisi helpottaa juuri sinun arkeasi?">Haluatko tietää lisää SolOnesta tai keskustella siitä, miten se voisi helpottaa juuri sinun arkeasi?</span></p></div><div class="actions"><a class="btn primary" href="mailto:info@solone.fi"><svg class="icon small"><use href="#mail"></use></svg> info@solone.fi</a><a class="btn outline" href="https://www.solone.fi/somevalvomo_demo.html" rel="noopener noreferrer" target="_blank"><span data-i18n="Tutustu demoon">Tutustu demoon</span></a><p class="smallnote"><a class="contact-link" href="https://www.solone.fi/yhteystiedot.html" rel="noopener noreferrer" target="_blank"><span data-i18n="Kaikki yhteystiedot →">Kaikki yhteystiedot →</span></a></p></div></div></div></section></main>
+<footer><div class="wrap foot"><a class="brand" href="#main"><b class="sol">Sol</b><span class="one"><span class="optinen-o">O</span>ne</span></a><p><span data-i18n="Teknologia palvelee ihmistä, ei toisin päin.">Teknologia palvelee ihmistä, ei toisin päin.</span></p><a href="https://solone.fi/" rel="noopener noreferrer" target="_blank">SolOne HR &amp; Business · solone.fi</a></div><div class="wrap footlinks"><div><a href="https://www.solone.fi/vastuullisuus.html" rel="noopener noreferrer" target="_blank"><span data-i18n="Vastuullisuus">Vastuullisuus</span></a><a href="https://www.solone.fi/tietosuoja.html" rel="noopener noreferrer" target="_blank"><span data-i18n="Tietosuojaseloste">Tietosuojaseloste</span></a><a href="https://www.solone.fi/tilausehdot.html" rel="noopener noreferrer" target="_blank"><span data-i18n="Tilausehdot">Tilausehdot</span></a><a href="https://www.solone.fi/kayttoehdot.html" rel="noopener noreferrer" target="_blank"><span data-i18n="Käyttöehdot">Käyttöehdot</span></a></div><div><a href="https://www.facebook.com/Sol1One" rel="noopener noreferrer" target="_blank">Facebook</a><a href="https://www.instagram.com/solone.fi/" rel="noopener noreferrer" target="_blank">Instagram</a><a href="https://www.youtube.com/@SolOne-info" rel="noopener noreferrer" target="_blank">YouTube</a><a href="https://www.linkedin.com/company/144572065/" rel="noopener noreferrer" target="_blank">LinkedIn</a></div></div></footer>
 
 <script>
-    const SUPABASE_URL = 'https://oajnnrrnatqqymmvncxf.supabase.co';
-    const ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9ham5ucnJuYXRxcXltbXZuY3hmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY5Nzc2MDMsImV4cCI6MjA5MjU1MzYwM30.VwnyHdSeN286aGWLuoS-QMy1sZakMmCIwYjWsLh0AWA';
+const webTexts={"Yksi kuva. Yksi kertomus. Monta julkaisukanavaa.":{"fi":"Yksi kuva. Yksi kertomus. Monta julkaisukanavaa.","en":"One photo. One story. Multiple publishing channels.","sv":"En bild. En berättelse. Flera publiceringskanaler."},"Arjen hetkistä valmiiksi julkaisuiksi.":{"fi":"Arjen hetkistä valmiiksi julkaisuiksi.","en":"From everyday moments to ready-to-publish content.","sv":"Från vardagens ögonblick till färdiga inlägg."},"Siirry sisältöön":{"fi":"Siirry sisältöön","en":"Skip to content","sv":"Hoppa till innehållet"},"SUUNNITTELUESIKATSELU · K14 v1.1 · etusivuluonnos 2 · ei julkaistu verkkosivu":{"fi":"SUUNNITTELUESIKATSELU · K14 v1.1 · etusivuluonnos 3 · ei julkaistu verkkosivu","en":"DESIGN PREVIEW · K14 v1.1 · homepage draft 3 · not a published website","sv":"DESIGNFÖRHANDSVISNING · K14 v1.1 · startsidesutkast 3 · inte en publicerad webbplats"},"Kokeile demoa":{"fi":"Kokeile demoa","en":"Try the demo","sv":"Prova demon"},"Valikko":{"fi":"Valikko","en":"Menu","sv":"Meny"},"Tutustu tällä sivulla":{"fi":"Tutustu tällä sivulla","en":"Explore this page","sv":"Utforska sidan"},"Etusivu":{"fi":"Etusivu","en":"Home","sv":"Startsida"},"Miten toimii?":{"fi":"Miten toimii?","en":"How it works","sv":"Så fungerar det"},"Monikielisyys":{"fi":"Monikielisyys","en":"Multilingual publishing","sv":"Flerspråkighet"},"Kenelle?":{"fi":"Kenelle?","en":"Who is it for?","sv":"För vem?"},"Ota yhteyttä":{"fi":"Ota yhteyttä","en":"Contact us","sv":"Kontakta oss"},"Palvelut ja työkalut":{"fi":"Palvelut ja työkalut","en":"Services and tools","sv":"Tjänster och verktyg"},"Kaikki palvelupaketit":{"fi":"Kaikki palvelupaketit","en":"All service plans","sv":"Alla tjänstepaket"},"SolOne Pika – demo":{"fi":"SolOne Pika – demo","en":"SolOne Pika – demo","sv":"SolOne Pika – demo"},"SolOne Valvomo – demo":{"fi":"SolOne Valvomo – demo","en":"SolOne Valvomo – demo","sv":"SolOne Valvomo – demo"},"Yritys":{"fi":"Yritys","en":"Company","sv":"Företaget"},"Nykyinen SolOne.fi / kirjautuminen":{"fi":"Nykyinen SolOne.fi / kirjautuminen","en":"Current SolOne.fi / sign in","sv":"Nuvarande SolOne.fi / logga in"},"Esittelyvideo":{"fi":"Esittelyvideo","en":"Introduction video","sv":"Presentationsvideo"},"Ajankohtaista":{"fi":"Ajankohtaista","en":"News","sv":"Aktuellt"},"Yhteystiedot":{"fi":"Yhteystiedot","en":"Contact details","sv":"Kontaktuppgifter"},"Vastuullisuus":{"fi":"Vastuullisuus","en":"Responsibility","sv":"Ansvarsfullhet"},"Seuraa SolOnea":{"fi":"Seuraa SolOnea","en":"Follow SolOne","sv":"Följ SolOne"},"Enemmän aikaa olennaiseen":{"fi":"Enemmän aikaa olennaiseen","en":"More time for what matters","sv":"Mer tid för det viktiga"},"Tekoälyavusteinen somejulkaiseminen – helposti omasta arjestasi.":{"fi":"Tekoälyavusteinen somejulkaiseminen – helposti omasta arjestasi.","en":"AI-assisted social media publishing – straight from your everyday life.","sv":"AI-stödd publicering i sociala medier – direkt från din vardag."},"Hyvä työ ansaitsee tulla näkyväksi.":{"fi":"Hyvä työ ansaitsee tulla näkyväksi.","en":"Good work deserves to be seen.","sv":"Bra arbete förtjänar att synas."},"Ota kuva, sanele tai kirjoita ajatuksesi. SolOne muotoilee julkaisuluonnoksen puolestasi. Sinä tarkistat, hyväksyt ja julkaiset.":{"fi":"Ota kuva, sanele tai kirjoita ajatuksesi. SolOne muotoilee julkaisuluonnoksen puolestasi. Sinä tarkistat, hyväksyt ja julkaiset.","en":"Take a photo, dictate or write down your thoughts. SolOne creates a draft for you. You review, approve and publish.","sv":"Ta en bild, diktera eller skriv ner dina tankar. SolOne skapar ett utkast åt dig. Du granskar, godkänner och publicerar."},"Katso esittelyvideo":{"fi":"Katso esittelyvideo","en":"Watch the introduction","sv":"Se presentationsvideon"},"SolOne on kehitysvaiheessa. Tutustu toimintoihin demossa.":{"fi":"SolOne on kehitysvaiheessa. Tutustu toimintoihin demossa.","en":"SolOne is under development. Explore its features in the demo.","sv":"SolOne är under utveckling. Utforska funktionerna i demon."},"Sinä teet hyvää työtä. SolOne auttaa tekemään sen näkyväksi.":{"fi":"Sinä teet hyvää työtä. SolOne auttaa tekemään sen näkyväksi.","en":"You do good work. SolOne helps make it visible.","sv":"Du gör ett bra arbete. SolOne hjälper dig att synliggöra det."},"Työsi ääreltä valmiiksi julkaisuluonnokseksi.":{"fi":"Työsi ääreltä valmiiksi julkaisuluonnokseksi.","en":"From your workplace to a ready-to-review draft.","sv":"Från din arbetsplats till ett utkast som är redo att granskas."},"Säästä aikaa kirjoittamisessa":{"fi":"Säästä aikaa kirjoittamisessa","en":"Spend less time writing","sv":"Spara tid på skrivandet"},"Ilmaise itseäsi omalla kielelläsi":{"fi":"Ilmaise itseäsi omalla kielelläsi","en":"Express yourself in your own language","sv":"Uttryck dig på ditt eget språk"},"Sinä päätät, mitä julkaistaan":{"fi":"Sinä päätät, mitä julkaistaan","en":"You decide what gets published","sv":"Du bestämmer vad som publiceras"},"Yksinkertaista ja ihmisläheistä":{"fi":"Yksinkertaista ja ihmisläheistä","en":"Simple and human-centred","sv":"Enkelt och människonära"},"Näin SolOne toimii":{"fi":"Näin SolOne toimii","en":"How SolOne works","sv":"Så fungerar SolOne"},"Julkaisun tekeminen alkaa siitä, mitä arjessasi oikeasti tapahtuu. Sinun ei tarvitse aloittaa tyhjästä tekstikentästä.":{"fi":"Julkaisun tekeminen alkaa siitä, mitä arjessasi oikeasti tapahtuu. Sinun ei tarvitse aloittaa tyhjästä tekstikentästä.","en":"Creating a post starts with what actually happens in your day. There is no need to start with a blank text field.","sv":"Ett inlägg börjar med det som faktiskt händer i din vardag. Du behöver inte börja med ett tomt textfält."},"01 / ALOITA":{"fi":"01 / ALOITA","en":"01 / CAPTURE","sv":"01 / BÖRJA"},"Kuva ja viesti":{"fi":"Kuva ja viesti","en":"Photo and message","sv":"Bild och budskap"},"Ota tai valitse kuva. Sanele tai kirjoita, mitä haluat kertoa.":{"fi":"Ota tai valitse kuva. Sanele tai kirjoita, mitä haluat kertoa.","en":"Take or select a photo. Dictate or write what you want to share.","sv":"Ta eller välj en bild. Diktera eller skriv vad du vill berätta."},"02 / MUOTOILE":{"fi":"02 / MUOTOILE","en":"02 / DRAFT","sv":"02 / FORMULERA"},"AI-luonnos":{"fi":"AI-luonnos","en":"AI-generated draft","sv":"AI-utkast"},"Tekoäly muotoilee tekstin haluamallasi tyylillä ja kohdekielellä.":{"fi":"Tekoäly muotoilee tekstin haluamallasi tyylillä ja kohdekielellä.","en":"AI drafts the text in your chosen style and target language.","sv":"AI formulerar texten i den stil och på det målspråk du väljer."},"03 / TARKISTA":{"fi":"03 / TARKISTA","en":"03 / REVIEW","sv":"03 / GRANSKA"},"Tarkista ja hyväksy":{"fi":"Tarkista ja hyväksy","en":"Review and approve","sv":"Granska och godkänn"},"Viimeistele sisältö itse. Julkaisu on aina sinun päätöksesi.":{"fi":"Viimeistele sisältö itse. Julkaisu on aina sinun päätöksesi.","en":"Fine-tune the content yourself. Publishing is always your decision.","sv":"Finjustera innehållet själv. Du bestämmer alltid om det ska publiceras."},"04 / JULKAISE":{"fi":"04 / JULKAISE","en":"04 / PUBLISH","sv":"04 / PUBLICERA"},"Julkaise":{"fi":"Julkaise","en":"Publish","sv":"Publicera"},"Valitse sallitut Facebook- ja Instagram-kanavat ja julkaisuajankohta.":{"fi":"Valitse sallitut Facebook- ja Instagram-kanavat ja julkaisuajankohta.","en":"Choose your authorised Facebook and Instagram channels and publishing time.","sv":"Välj dina behöriga Facebook- och Instagram-kanaler samt publiceringstidpunkt."},"Oma ääni kuuluu":{"fi":"Oma ääni kuuluu","en":"Let your voice be heard","sv":"Din röst får höras"},"Oma kielesi.":{"fi":"Oma kielesi.","en":"Your language.","sv":"Ditt språk."},"Oma viestisi.":{"fi":"Oma viestisi.","en":"Your message.","sv":"Ditt budskap."},"Maailmalle näkyväksi.":{"fi":"Maailmalle näkyväksi.","en":"Visible to the world.","sv":"Synlig för världen."},"Kirjoittamisen tai vieraan kielen ei tarvitse olla este näkyvyydelle.":{"fi":"Kirjoittamisen tai vieraan kielen ei tarvitse olla este näkyvyydelle.","en":"Writing difficulties or a foreign language need not stand in the way of being seen.","sv":"Skrivsvårigheter eller ett främmande språk behöver inte hindra dig från att synas."},"Kirjoita tai sanele ajatuksesi omalla äidinkielelläsi. SolOne muotoilee ja tarvittaessa kääntää tekstisi valitsemallesi kohdekielelle.":{"fi":"Kirjoita tai sanele ajatuksesi omalla äidinkielelläsi. SolOne muotoilee ja tarvittaessa kääntää tekstisi valitsemallesi kohdekielelle.","en":"Write or dictate your thoughts in your native language. SolOne shapes your text and translates it into your chosen language when needed.","sv":"Skriv eller diktera dina tankar på ditt modersmål. SolOne formulerar och vid behov översätter texten till ditt valda målspråk."},"Kun omakielinen tarkastusteksti muodostuu, voit tarkistaa viestin sisällön ennen julkaisemista. Oma brändiääni auttaa säilyttämään tunnistettavan ilmaisutapasi.":{"fi":"Kun omakielinen tarkastusteksti muodostuu, voit tarkistaa viestin sisällön ennen julkaisemista. Oma brändiääni auttaa säilyttämään tunnistettavan ilmaisutapasi.","en":"When a review text in your own language is available, you can check the message before publishing. Your own brand voice helps preserve your distinctive style.","sv":"När en granskningstext på ditt eget språk finns tillgänglig kan du kontrollera budskapet före publicering. Din egen varumärkesröst hjälper dig att behålla ditt personliga uttryck."},"Alkuperäinen kieli":{"fi":"Alkuperäinen kieli","en":"Original language","sv":"Originalspråk"},"Arjen tarpeisiin":{"fi":"Arjen tarpeisiin","en":"For everyday needs","sv":"För vardagens behov"},"Kenelle SolOne sopii?":{"fi":"Kenelle SolOne sopii?","en":"Who is SolOne for?","sv":"Vem passar SolOne för?"},"Sinulle, joka haluat keskittyä varsinaiseen tekemiseesi ja kertoa siitä muille helpommin.":{"fi":"Sinulle, joka haluat keskittyä varsinaiseen tekemiseesi ja kertoa siitä muille helpommin.","en":"For anyone who wants to focus on their work and share it with others more easily.","sv":"För dig som vill fokusera på ditt arbete och enklare berätta om det för andra."},"Yksinyrittäjille ja ammattilaisille":{"fi":"Yksinyrittäjille ja ammattilaisille","en":"Solo entrepreneurs and professionals","sv":"Ensamföretagare och yrkesutövare"},"Tee osaamisesi näkyväksi suoraan työsi ääreltä, ilman pitkää kirjoitus- ja julkaisuprosessia.":{"fi":"Tee osaamisesi näkyväksi suoraan työsi ääreltä, ilman pitkää kirjoitus- ja julkaisuprosessia.","en":"Show your expertise straight from your workplace, without a lengthy writing and publishing process.","sv":"Synliggör din kompetens direkt där du arbetar, utan en lång skriv- och publiceringsprocess."},"Palveluyrityksille":{"fi":"Palveluyrityksille","en":"Service businesses","sv":"Tjänsteföretag"},"Kerro asiakkaillesi palveluistasi, yrityksesi arjesta ja ajankohtaisista asioista.":{"fi":"Kerro asiakkaillesi palveluistasi, yrityksesi arjesta ja ajankohtaisista asioista.","en":"Tell customers about your services, everyday business and latest news.","sv":"Berätta för dina kunder om dina tjänster, företagets vardag och aktuella händelser."},"Tiimeille ja yhteisöille":{"fi":"Tiimeille ja yhteisöille","en":"Teams and communities","sv":"Team och gemenskaper"},"Tuokaa yhdessä merkityksellinen toiminta näkyväksi. Jakakaa luonnostelun ja julkaisemisen tehtäviä.":{"fi":"Tuokaa yhdessä merkityksellinen toiminta näkyväksi. Jakakaa luonnostelun ja julkaisemisen tehtäviä.","en":"Make meaningful work visible together. Share the drafting and publishing tasks.","sv":"Synliggör meningsfull verksamhet tillsammans. Dela på arbetet med utkast och publicering."},"Matkan varrelta":{"fi":"Matkan varrelta","en":"Along the way","sv":"Längs vägen"},"Siellä, missä tapahtuu.":{"fi":"Siellä, missä tapahtuu.","en":"Where things happen.","sv":"Där det händer."},"Ihmisiä. Kohtaamisia. Tekemistä. Tuomme näkyväksi osaamista, yrittäjyyttä ja yhteisöllisyyttä siellä, missä liikumme.":{"fi":"Ihmisiä. Kohtaamisia. Tekemistä. Tuomme näkyväksi osaamista, yrittäjyyttä ja yhteisöllisyyttä siellä, missä liikumme.","en":"People. Encounters. Everyday work. We shine a light on skills, entrepreneurship and community wherever we go.","sv":"Människor. Möten. Engagemang. Vi synliggör kompetens, företagande och gemenskap där vi rör oss."},"Kaikki tarinat":{"fi":"Kaikki tarinat","en":"All stories","sv":"Alla berättelser"},"Tässä tulevat näkymään automaattisesti uusimmat verkkosivulle hyväksytyt Road-julkaisut. Kortit eivät ole vielä todellisia julkaisuja eikä julkaisusyötettä ole kytketty.":{"fi":"Tässä tulevat näkymään automaattisesti uusimmat verkkosivulle hyväksytyt Road-julkaisut. Kortit eivät ole vielä todellisia julkaisuja eikä julkaisusyötettä ole kytketty.","en":"The latest Road posts approved for the website will appear here automatically. The cards are not real posts yet, and the publication feed is not connected.","sv":"Här kommer de senaste Road-inläggen som godkänts för webbpublicering att visas automatiskt. Korten är ännu inte verkliga inlägg och publiceringsflödet är inte anslutet."},"Visiosta toteutukseen":{"fi":"Visiosta toteutukseen","en":"From vision to reality","sv":"Från vision till verklighet"},"Tehdään tekemisesi näkyväksi.":{"fi":"Tehdään tekemisesi näkyväksi.","en":"Let's make your work visible.","sv":"Vi synliggör det du gör."},"Haluatko tietää lisää SolOnesta tai keskustella siitä, miten se voisi helpottaa juuri sinun arkeasi?":{"fi":"Haluatko tietää lisää SolOnesta tai keskustella siitä, miten se voisi helpottaa juuri sinun arkeasi?","en":"Would you like to learn more about SolOne or discuss how it could make your everyday life easier?","sv":"Vill du veta mer om SolOne eller diskutera hur det kan göra just din vardag enklare?"},"Tutustu demoon":{"fi":"Tutustu demoon","en":"Explore the demo","sv":"Utforska demon"},"Kaikki yhteystiedot →":{"fi":"Kaikki yhteystiedot →","en":"All contact details →","sv":"Alla kontaktuppgifter →"},"Teknologia palvelee ihmistä, ei toisin päin.":{"fi":"Teknologia palvelee ihmistä, ei toisin päin.","en":"Technology serves people, not the other way around.","sv":"Tekniken tjänar människan, inte tvärtom."},"Tietosuojaseloste":{"fi":"Tietosuojaseloste","en":"Privacy notice","sv":"Dataskyddsbeskrivning"},"Tilausehdot":{"fi":"Tilausehdot","en":"Subscription terms","sv":"Beställningsvillkor"},"Käyttöehdot":{"fi":"Käyttöehdot","en":"Terms of use","sv":"Användarvillkor"},"Road – suunnitteluesimerkki":{"fi":"Road – suunnitteluesimerkki","en":"Road – design example","sv":"Road – designexempel"},"Varsinainen tarina, kuva ja julkaisupäivä tulevat myöhemmin Roadin hyväksytystä verkkosivusisällöstä.":{"fi":"Varsinainen tarina, kuva ja julkaisupäivä tulevat myöhemmin Roadin hyväksytystä verkkosivusisällöstä.","en":"The actual story, photo and publication date will come from Road's approved website content.","sv":"Den verkliga berättelsen, bilden och publiceringsdatumet hämtas senare från Roads godkända webbinnehåll."},"Sulje":{"fi":"Sulje","en":"Close","sv":"Stäng"},"SolOne etusivu":{"fi":"SolOne etusivu","en":"SolOne home","sv":"SolOne startsida"},"Avaa valikko":{"fi":"Avaa valikko","en":"Open menu","sv":"Öppna menyn"},"Sulje valikko":{"fi":"Sulje valikko","en":"Close menu","sv":"Stäng menyn"},"Päävalikko":{"fi":"Päävalikko","en":"Main menu","sv":"Huvudmeny"},"Puhelimessa työmaalta otettu valokuva ja kannettavalla tietokoneella sama kuva sosiaalisen median julkaisussa.":{"fi":"Puhelimessa työmaalta otettu valokuva ja kannettavalla tietokoneella sama kuva sosiaalisen median julkaisussa.","en":"A phone showing a construction site photo and a laptop displaying the same photo in a social media post.","sv":"En telefon med ett foto från en byggarbetsplats och en bärbar dator som visar samma bild i ett inlägg i sociala medier."},"SolOnen monikielisyysmainos: Oma kielesi. Oma viestisi. Maailmalle näkyväksi.":{"fi":"SolOnen monikielisyysmainos: Oma kielesi. Oma viestisi. Maailmalle näkyväksi.","en":"SolOne multilingual publishing: Your language. Your message. Visible to the world.","sv":"SolOne flerspråkighet: Ditt språk. Ditt budskap. Synlig för världen."},"Markkinat ja tapahtumat":{"fi":"Markkinat ja tapahtumat","en":"Markets and events","sv":"Marknader och evenemang"},"Markkinoilla ja ihmisten parissa":{"fi":"Markkinoilla ja ihmisten parissa","en":"At the market, meeting people","sv":"På marknaden, bland människor"},"Matkan varrella kohdattuja ihmisiä, paikallisia tuotteita ja osaamista.":{"fi":"Matkan varrella kohdattuja ihmisiä, paikallisia tuotteita ja osaamista.","en":"People, local products and skills encountered along the way.","sv":"Människor, lokala produkter och kompetens längs vägen."},"Paikallinen yrittäjyys":{"fi":"Paikallinen yrittäjyys","en":"Local entrepreneurship","sv":"Lokalt företagande"},"Osaaminen näkyväksi":{"fi":"Osaaminen näkyväksi","en":"Making expertise visible","sv":"Kompetens som syns"},"Tarinapaikka paikallisen yrittäjän työlle ja arjen tekemiselle.":{"fi":"Tarinapaikka paikallisen yrittäjän työlle ja arjen tekemiselle.","en":"A space for a story about a local entrepreneur's work and everyday life.","sv":"En plats för en berättelse om en lokal företagares arbete och vardag."},"Yhdessä tekeminen":{"fi":"Yhdessä tekeminen","en":"Working together","sv":"Att göra saker tillsammans"},"Kohtaamisia ja yhteisöllisyyttä":{"fi":"Kohtaamisia ja yhteisöllisyyttä","en":"Encounters and community","sv":"Möten och gemenskap"},"Tarinapaikka yhdessä tekemiselle ja merkityksellisille kohtaamisille.":{"fi":"Tarinapaikka yhdessä tekemiselle ja merkityksellisille kohtaamisille.","en":"A space for a story about working together and meaningful encounters.","sv":"En plats för en berättelse om samarbete och meningsfulla möten."},"ESIMERKKI":{"fi":"ESIMERKKI","en":"EXAMPLE","sv":"EXEMPEL"},"Lue tarina":{"fi":"Lue tarina","en":"Read story","sv":"Läs berättelsen"},"Tulevan Road-sivuston tarina-arkisto. Tässä esikatselussa näkyy vain kolme esimerkkikorttia.":{"fi":"Tulevan Road-sivuston tarina-arkisto. Tässä esikatselussa näkyy vain kolme esimerkkikorttia.","en":"The future Road website's story archive. This preview shows only three sample cards.","sv":"Den kommande Road-webbplatsens berättelsearkiv. Här visas bara tre exempelkort."},"Sivuston kieli":{"fi":"Sivuston kieli","en":"Website language","sv":"Webbplatsens språk"},"SolOne – tekoälyavusteisen somejulkaisemisen etusivun suunnitteluprototyyppi.":{"fi":"SolOne auttaa luomaan ja hallitsemaan somejulkaisuja tekoälyn avulla.","en":"SolOne helps you create and manage social media posts with AI.","sv":"SolOne hjälper dig att skapa och hantera inlägg i sociala medier med AI."},"SolOnen tarina":{"fi":"SolOnen tarina","en":"The SolOne story","sv":"SolOnes berättelse"},"Työkalut":{"fi":"Työkalut","en":"Tools","sv":"Verktyg"},"Kirjoita tai sanele ajatuksesi omalla äidinkielelläsi. SolOne muotoilee ja tarvittaessa kääntää tekstisi esimerkiksi suomeksi.":{"fi":"Kirjoita tai sanele ajatuksesi omalla äidinkielelläsi. SolOne muotoilee ja tarvittaessa kääntää tekstisi esimerkiksi suomeksi.","en":"Write or dictate in your native language. SolOne shapes your text and translates it into your chosen language when needed.","sv":"Skriv eller diktera på ditt modersmål. SolOne formulerar och översätter vid behov texten till ditt valda språk."},"Kirjaudu":{"fi":"Kirjaudu","en":"Sign in","sv":"Logga in"},"Kirjaudu nykyisellä SolOne.fi-sivustolla":{"fi":"Kirjaudu nykyisellä SolOne.fi-sivustolla","en":"Sign in on the current SolOne.fi website","sv":"Logga in på den nuvarande SolOne.fi-webbplatsen"},"SolOne – etusivun esikatselu 5":{"fi":"SolOne – tekoälyavusteinen somejulkaiseminen","en":"SolOne – AI-assisted social media publishing","sv":"SolOne – AI-stödd publicering i sociala medier"},"Avaa Somevalvomo":{"fi":"Avaa Somevalvomo","en":"Open Somevalvomo","sv":"Öppna Somevalvomo"},"Ulos":{"fi":"Ulos","en":"Sign out","sv":"Logga ut"},"Sähköposti":{"fi":"Sähköposti","en":"Email","sv":"E-post"},"Salasana":{"fi":"Salasana","en":"Password","sv":"Lösenord"},"Unohditko salasanasi?":{"fi":"Unohditko salasanasi?","en":"Forgot your password?","sv":"Glömt ditt lösenord?"},"Aseta uusi salasana":{"fi":"Aseta uusi salasana","en":"Set a new password","sv":"Ange ett nytt lösenord"},"Syötä uusi salasana tilillesi.":{"fi":"Syötä uusi salasana tilillesi.","en":"Enter a new password for your account.","sv":"Ange ett nytt lösenord för ditt konto."},"Uusi salasana (väh. 6 merkkiä)":{"fi":"Uusi salasana (väh. 6 merkkiä)","en":"New password (at least 6 characters)","sv":"Nytt lösenord (minst 6 tecken)"},"Tallenna uusi salasana":{"fi":"Tallenna uusi salasana","en":"Save new password","sv":"Spara nytt lösenord"},"Asiakas":{"fi":"Asiakas","en":"Customer","sv":"Kund"},"Kirjautuminen epäonnistui.":{"fi":"Kirjautuminen epäonnistui.","en":"Sign-in failed.","sv":"Inloggningen misslyckades."},"Syötä sähköpostiosoitteesi salasanan palauttamiseksi:":{"fi":"Syötä sähköpostiosoitteesi salasanan palauttamiseksi:","en":"Enter your email address to reset your password:","sv":"Ange din e-postadress för att återställa lösenordet:"},"✓ Palautuslinkki lähetetty sähköpostiisi!":{"fi":"✓ Palautuslinkki lähetetty sähköpostiisi!","en":"✓ A reset link was sent to your email!","sv":"✓ En återställningslänk har skickats till din e-post!"},"Salasanan on oltava vähintään 6 merkkiä.":{"fi":"Salasanan on oltava vähintään 6 merkkiä.","en":"Password must be at least 6 characters.","sv":"Lösenordet måste innehålla minst 6 tecken."},"✓ Uusi salasana tallennettu! Voit nyt kirjautua sisään.":{"fi":"✓ Uusi salasana tallennettu! Voit nyt kirjautua sisään.","en":"✓ New password saved! You can now sign in.","sv":"✓ Det nya lösenordet har sparats! Du kan nu logga in."},"Virhe: ":{"fi":"Virhe: ","en":"Error: ","sv":"Fel: "},"Ohjeet":{"fi":"Ohjeet","en":"Instructions","sv":"Instruktioner"},"Usein kysyttyä":{"fi":"Usein kysyttyä","en":"FAQ","sv":"Vanliga frågor"}};
+webTexts["SolOne Personal"]={"fi":"SolOne Personal","en":"SolOne Personal","sv":"SolOne Personal"};
+webTexts["SolOne Tekijä"]={"fi":"SolOne Tekijä","en":"SolOne Creator","sv":"SolOne Skapare"};
+webTexts["SolOne Palveluyritys"]={"fi":"SolOne Palveluyritys","en":"SolOne Service Company","sv":"SolOne Serviceföretag"};
+webTexts["SolOne Tiimi"]={"fi":"SolOne Tiimi","en":"SolOne Team","sv":"SolOne Team"};
+webTexts["Sisältö tulossa"]={fi:"Sisältö tulossa",en:"Content coming soon",sv:"Innehåll kommer snart"};
+let currentLocale='fi';
+function tr(key){return webTexts[key]?.[currentLocale]??key;}
 
-    function toggleMobiilivalikko() {
-        const navi = document.getElementById('paanavigaatio');
-        navi.classList.toggle('auki');
-    }
+const menuBtn=document.getElementById('menuBtn'),nav=document.getElementById('navlinks');
+function fitMenu(){if(nav.classList.contains('open'))nav.style.maxHeight=Math.max(100,window.innerHeight-nav.getBoundingClientRect().top-10)+'px';}
+window.addEventListener('resize',fitMenu);window.addEventListener('scroll',fitMenu,{passive:true});
+function closeMenu(){nav.classList.remove('open');menuBtn.setAttribute('aria-expanded','false');menuBtn.setAttribute('aria-label',tr('Avaa valikko'));}
+menuBtn.addEventListener('click',()=>{const open=nav.classList.toggle('open');if(open)fitMenu();menuBtn.setAttribute('aria-expanded',String(open));menuBtn.setAttribute('aria-label',tr(open?'Sulje valikko':'Avaa valikko'));});nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',closeMenu));document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('open')){closeMenu();menuBtn.focus();}});document.addEventListener('click',e=>{if(nav.classList.contains('open')&&!nav.contains(e.target)&&!menuBtn.contains(e.target))closeMenu();});
+// Väliaikainen ilmoitus: vanhaa esittelyvideota ei avata.
+document.querySelectorAll('[data-coming-soon]').forEach(el=>el.addEventListener('click',e=>{e.preventDefault();closeMenu();window.alert(tr('Sisältö tulossa'));}));
+// K14.3b – julkinen, käsin ylläpidettävä Road-aineisto. Ei asiakas- tai kirjautumistietoja.
+Object.assign(webTexts,{
+  'Seuraa matkaa':{fi:'Seuraa matkaa',en:'Follow the journey',sv:'Följ resan'},
+  'Road-tarinoita ladataan…':{fi:'Road-tarinoita ladataan…',en:'Loading stories…',sv:'Laddar berättelser…'},
+  'Road-tarinoita ei voitu ladata.':{fi:'Road-tarinoita ei voitu ladata. Voit avata tarina-arkiston tai seurata matkaa somessa.',en:'Stories could not be loaded. Open the archive or follow the journey on social media.',sv:'Berättelserna kunde inte laddas. Öppna arkivet eller följ resan i sociala medier.'},
+  'Ei vielä julkaisuja.':{fi:'Ei vielä julkaisuja.',en:'No stories yet.',sv:'Inga berättelser ännu.'},
+  'Tekoälyllä luotu kuvituskuva':{fi:'Tekoälyllä luotu kuvituskuva',en:'AI-generated illustration',sv:'AI-genererad illustrationsbild'}
+});
+const cards=document.getElementById('roadcards'),roadFeedStatus=document.getElementById('roadFeedStatus');
+let roadStories=[],roadFeedState='loading';
+function roadText(tag,cls,value){const el=document.createElement(tag);if(cls)el.className=cls;el.textContent=value;return el;}
+function roadStoryValid(story){return story&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(story.id||'')&&/^\d{4}-\d{2}-\d{2}$/.test(story.date||'')&&Number.isFinite(Date.parse(story.date))&&/^images\/[a-zA-Z0-9_-]+\.(webp|png|jpe?g)$/.test(story.image||'')&&['fi','en','sv'].every(lang=>{const t=story.translations?.[lang];return t&&['title','category','summary','alt'].every(k=>typeof t[k]==='string')&&Array.isArray(t.body)&&t.body.every(p=>typeof p==='string');});}
+function renderStories(){
+  const archive='https://road.solone.fi/?lang='+encodeURIComponent(currentLocale);
+  document.getElementById('allStories').href=archive;
+  cards.replaceChildren();
+  const statusKey=roadFeedState==='loading'?'Road-tarinoita ladataan…':roadFeedState==='error'?'Road-tarinoita ei voitu ladata.':'Ei vielä julkaisuja.';
+  roadFeedStatus.dataset.i18n=statusKey;roadFeedStatus.textContent=tr(statusKey);roadFeedStatus.hidden=roadFeedState==='ready'&&roadStories.length>0;
+  for(const story of roadStories.slice(0,3)){
+    const t=story.translations[currentLocale],article=document.createElement('article');article.className='story';
+    const pic=document.createElement('div');pic.className='storypic';const img=document.createElement('img');img.src='https://road.solone.fi/'+story.image;img.alt=t.alt;img.loading='lazy';pic.append(img);
+    const body=document.createElement('div');body.className='storybody';const date=roadText('time','',new Intl.DateTimeFormat({fi:'fi-FI',en:'en-GB',sv:'sv-SE'}[currentLocale],{dateStyle:'long',timeZone:'UTC'}).format(new Date(story.date)));date.dateTime=story.date;
+    body.append(roadText('span','category',t.category),date,roadText('h3','',t.title),roadText('p','',t.summary));
+    if(story.illustration===true)body.append(roadText('p','road-illustration',tr('Tekoälyllä luotu kuvituskuva')));
+    const link=roadText('a','',tr('Lue tarina')+' →');link.href=archive+'#'+story.id;body.append(link);article.append(pic,body);cards.append(article);
+  }
+}
+async function loadRoadStories(){try{const res=await fetch('https://road.solone.fi/stories.json',{cache:'no-cache',credentials:'omit'});if(!res.ok)throw new Error('HTTP '+res.status);const data=await res.json();if(data.version!==1||!Array.isArray(data.stories)||!data.stories.every(roadStoryValid)||new Set(data.stories.map(s=>s.id)).size!==data.stories.length)throw new Error('Road content');roadStories=data.stories.slice().sort((a,b)=>b.date.localeCompare(a.date));roadFeedState='ready';}catch(e){roadFeedState='error';}renderStories();}
+
+function applyLocale(lang){if(!['fi','en','sv'].includes(lang))lang='fi';currentLocale=lang;document.documentElement.lang=lang;try{localStorage.setItem('solone_web_kieli',lang)}catch(e){};document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=tr(el.dataset.i18n)});for(const attr of ['aria-label','alt','title','content','placeholder']){document.querySelectorAll('[data-i18n-'+attr+']').forEach(el=>el.setAttribute(attr,tr(el.getAttribute('data-i18n-'+attr))))};document.title=tr(document.querySelector('title').dataset.i18nTitle);document.querySelectorAll('[data-locale]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.locale===lang)));menuBtn.setAttribute('aria-label',tr(nav.classList.contains('open')?'Sulje valikko':'Avaa valikko'));renderStories();fitMenu();}
+document.querySelectorAll('[data-locale]').forEach(btn=>btn.addEventListener('click',()=>applyLocale(btn.dataset.locale)));
+let savedLocale='fi';try{savedLocale=localStorage.getItem('solone_web_kieli')||localStorage.getItem('solone_web_kieli_preview')||'fi'}catch(e){};applyLocale(savedLocale);
+loadRoadStories();
+
+const SUPABASE_URL = 'https://oajnnrrnatqqymmvncxf.supabase.co';
+    const ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9ham5ucnJuYXRxcXltbXZuY3hmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY5Nzc2MDMsImV4cCI6MjA5MjU1MzYwM30.VwnyHdSeN286aGWLuoS-QMy1sZakMmCIwYjWsLh0AWA';
 
     function vaihdaLomakeNakyvyys() {
         const lomake = document.getElementById('portaali-lomake');
         lomake.style.display = lomake.style.display === 'block' ? 'none' : 'block';
+        document.getElementById('portaali-vieras').setAttribute('aria-expanded', String(lomake.style.display === 'block'));
+        if (lomake.style.display === 'block') document.getElementById('pika-email').focus();
     }
 
     async function suoritaKirjautuminen() {
@@ -1061,9 +172,10 @@
             virheAlue.style.display = 'none';
             if (infoAlue) infoAlue.style.display = 'none';
             document.getElementById('portaali-lomake').style.display = 'none';
+            document.getElementById('portaali-vieras').setAttribute('aria-expanded','false');
             tarkistaIstunto();
         } catch (err) {
-            virheAlue.textContent = "Kirjautuminen epäonnistui.";
+            virheAlue.textContent = tr("Kirjautuminen epäonnistui.");
             virheAlue.style.display = 'block';
         }
     }
@@ -1078,7 +190,7 @@
 
         let email = emailKentta.value.trim();
         if (!email) {
-            email = prompt("Syötä sähköpostiosoitteesi salasanan palauttamiseksi:");
+            email = prompt(tr("Syötä sähköpostiosoitteesi salasanan palauttamiseksi:"));
             if (!email) return;
             emailKentta.value = email;
         }
@@ -1093,10 +205,10 @@
             const data = await res.json();
             if (!res.ok) throw new Error(data.msg || data.error_description || "Virhe pyynnössä");
 
-            infoAlue.textContent = "✓ Palautuslinkki lähetetty sähköpostiisi!";
+            infoAlue.textContent = tr("✓ Palautuslinkki lähetetty sähköpostiisi!");
             infoAlue.style.display = 'block';
         } catch (err) {
-            virheAlue.textContent = "Virhe: " + err.message;
+            virheAlue.textContent = tr("Virhe: ") + err.message;
             virheAlue.style.display = 'block';
         }
     }
@@ -1107,7 +219,7 @@
         const token = localStorage.getItem('supabase_token');
 
         if (!uusiSalasana || uusiSalasana.length < 6) {
-            virheAlue.textContent = "Salasanan on oltava vähintään 6 merkkiä.";
+            virheAlue.textContent = tr("Salasanan on oltava vähintään 6 merkkiä.");
             virheAlue.style.display = 'block';
             return;
         }
@@ -1128,10 +240,10 @@
 
             document.getElementById('salasanan-vaihto-laatikko').style.display = 'none';
             window.location.hash = '';
-            alert("✓ Uusi salasana tallennettu! Voit nyt kirjautua sisään.");
+            alert(tr("✓ Uusi salasana tallennettu! Voit nyt kirjautua sisään."));
             tarkistaIstunto();
         } catch (err) {
-            virheAlue.textContent = "Virhe: " + err.message;
+            virheAlue.textContent = tr("Virhe: ") + err.message;
             virheAlue.style.display = 'block';
         }
     }
@@ -1192,11 +304,11 @@
 
         if (token) {
             document.getElementById('portaali-vieras').style.display = 'none';
-            document.getElementById('kayttaja-tunnus').textContent = email ? email.split('@')[0] : 'Asiakas';
+            document.getElementById('kayttaja-tunnus').textContent = email ? email.split('@')[0] : tr("Asiakas");
             document.getElementById('portaali-kirjautunut').style.display = 'flex';
         } else {
             document.getElementById('portaali-kirjautunut').style.display = 'none';
-            document.getElementById('portaali-vieras').style.display = 'block';
+            document.getElementById('portaali-vieras').style.display = 'inline-flex';
         }
     }
 
@@ -1206,22 +318,7 @@
             tarkistaIstunto();
         }
     });
-    
-    function toggleAiemmatUutiset() {
-        const lohko = document.getElementById('aiemmat-uutiset');
-        const nappi = document.getElementById('btn-toggle-uutiset');
-        const nuoli = document.getElementById('uutiset-nuoli');
+// Valikon kirjautumislinkki avaa saman lomakkeen kuin yläpalkki.
+document.getElementById('menu-login').addEventListener('click',function(e){e.preventDefault();if(localStorage.getItem('supabase_token')){document.getElementById('portaali-kirjautunut').querySelector('a').focus();return;}if(document.getElementById('portaali-lomake').style.display!=='block')vaihdaLomakeNakyvyys();else document.getElementById('pika-email').focus();});
 
-        if (lohko.style.display === 'none' || lohko.style.display === '') {
-            lohko.style.display = 'grid';
-            nappi.querySelector('span').textContent = 'Piilota aikaisemmat uutiset';
-            nuoli.textContent = '↑';
-        } else {
-            lohko.style.display = 'none';
-            nappi.querySelector('span').textContent = 'Näytä aikaisemmat uutiset';
-            nuoli.textContent = '↓';
-        }
-    }
-</script>
-</body>
-</html>
+</script></body></html>

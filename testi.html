@@ -270,6 +270,25 @@
             }
         }
 
+        /* K14 v1.3: indeterminate UI feedback, independent of server operations. */
+        .meta-info > span { min-width:0; overflow-wrap:anywhere; }
+        @media (min-width:600px) {
+            .meta-info { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 170px),1fr)); gap:8px 15px; }
+        }
+        .k14-progress { box-sizing:border-box; width:100%; min-width:0; margin:10px 0; padding:12px 14px; border:1px solid #e8c66b; border-radius:8px; background:#fffbeb; color:#854d0e; overflow-wrap:anywhere; scroll-margin-top:16px; }
+        #k14-publish-progress { scroll-margin-top:16px; }
+        .k14-progress[hidden] { display:none !important; }
+        #ilmoitus-alue.k14-ai-toast::before { content:""; display:inline-block; vertical-align:middle; width:15px; height:15px; margin-right:8px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:k14-spin 1s linear infinite; }
+        .k14-progress[data-kind="ai"] { background:#eef2ff; color:#3730a3; border-color:#c7d2fe; }
+        .k14-progress-title { display:flex; align-items:center; gap:10px; font-weight:700; }
+        .k14-progress-spinner { flex:none; width:22px; height:22px; border:3px solid currentColor; border-right-color:transparent; border-radius:50%; animation:k14-spin 1s linear infinite; }
+        .k14-progress-detail { margin-top:5px; font-size:.85rem; }
+        .k14-progress-track { height:5px; background:rgba(127,127,127,.16); overflow:hidden; border-radius:5px; margin-top:9px; }
+        .k14-progress-track::after { content:""; display:block; height:100%; width:35%; background:currentColor; border-radius:5px; animation:k14-slide 1.8s ease-in-out infinite; }
+        @keyframes k14-spin { to { transform:rotate(360deg); } }
+        @keyframes k14-slide { from { transform:translateX(-100%); } to { transform:translateX(300%); } }
+        @media (prefers-reduced-motion:reduce) { .k14-progress-spinner,.k14-progress-track::after,#ilmoitus-alue.k14-ai-toast::before { animation:none; } }
+
         .kuva-esikatselu { 
             width: 100%; 
             height: 280px; 
@@ -446,6 +465,16 @@
             color: #065f46; 
             border: 1px solid #a7f3d0; 
         }
+        .ilmoitus.info { background:#e0f2fe; color:#075985; border:1px solid #bae6fd; }
+        /* Julkaisukortin poistuttua palaute jää näkyviin työskentelyalueelle. */
+        #solone-julkaisu-palaute:not([hidden]) {
+            display:flex; align-items:center; gap:12px; position:fixed; z-index:200;
+            bottom:16px; right:16px; left:auto; width:min(440px,calc(100% - 32px));
+            box-sizing:border-box; margin:0; box-shadow:0 6px 24px rgba(0,0,0,.18);
+        }
+        #solone-julkaisu-palaute[hidden] {display:none;}
+        #solone-julkaisu-palaute-sulje {width:auto; flex:none; padding:6px 9px; background:white; color:#334155; border:1px solid #cbd5e1; font-size:.8rem;}
+        #solone-julkaisu-palaute-teksti {overflow-wrap:anywhere;}
         .ilmoitus.error { 
             background-color: #fee2e2; 
             color: #991b1b; 
@@ -548,7 +577,14 @@
         @media(max-width:599px){.solone-help-menu nav{position:static;width:min(250px,72vw);margin-top:6px;}}
     </style>
     <!-- Ulkoinen kielisanasto -->
-    <script src="translations.js"></script>
+    <style>[data-k14-version] [hidden]{display:none!important} [data-k14-version] [aria-selected="true"]{outline:2px solid #2563eb} [data-k14-version] [aria-invalid="true"]{border:2px solid #b91c1c} [data-k14-version] input[type="checkbox"]{width:auto;margin-left:10px}
+        [data-k14-version] .k14-channel-results{display:flex;flex-direction:column;gap:2px;margin:6px 0 8px;font-size:.9rem;line-height:1.35;}
+        [data-k14-version] .k14-channel-results p{margin:0;}
+        [data-k14-version] .k14-web-only-profile{display:grid;grid-template-columns:minmax(0,1fr);align-items:end;}
+        [data-k14-version] .k14-web-only-profile .btn-reformat{margin-top:0;height:auto;min-height:42px;}
+        @media(min-width:600px){[data-k14-version] .k14-web-only-profile{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}}
+    </style>
+    <script src="translations.js?v=20261202-k14v13"></script>
     <script async defer crossorigin="anonymous" src="https://connect.facebook.net/en_US/sdk.js"></script>
 <style>
 .solone-nakymavalitsin {display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 20px;}
@@ -781,7 +817,7 @@
             </div>
 
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                <label class="field-label" id="label-raw-teksti" data-i18n="lblRawText" style="margin-bottom:0;">Julkaisun aihe / Alkuperäinen teksti (Raw text):</label>
+                <label class="field-label" id="label-raw-teksti" data-i18n="lblRawText" style="margin-bottom:0;">Julkaisun aihe / Alkuperäinen teksti:</label>
                 <!-- SANELUPAINIKE (KÄYTTÄJÄN LAITTEEN OMA / WEB SPEECH API) -->
                 <button type="button" id="btn-sanelu" class="btn-testi" style="width: auto; padding: 4px 10px; font-size: 0.8rem; background-color: #64748b;" onclick="kaynnistaSanelu()" data-i18n="btnDictation">🎙️ Sanelu</button>
             </div>
@@ -795,13 +831,15 @@
                 </label>
             </div>
 
-            <label class="field-label" id="label-liitetiedosto" data-i18n="lblSelectImage">Valitse kuva (puhelimesta tai koneelta):</label>
+            <label class="field-label" id="label-liitetiedosto" data-i18n="lblSelectImage">Valitse kuva (pakollinen):</label>
             <!-- Siisti kielikäännettävä tiedostonappula -->
             <div style="margin-bottom: 15px;">
                 <label for="uusi-kuva-tiedosto" class="btn-testi" style="background: #ffffff; color: var(--text-main); border: 1px solid #cbd5e1; cursor: pointer; display: inline-block; width: 100%; text-align: center; padding: 10px; border-radius: 8px; box-sizing: border-box; font-weight: normal;" data-i18n="btnSelectFile">📁 Valitse kuva tiedostosta</label>
                 <input type="file" id="uusi-kuva-tiedosto" style="display: none;" onchange="paivitaValittuTiedostoNimi(this)">
                 <span id="tiedosto-nimi-span" style="font-size: 0.80rem; color: var(--text-muted); display: block; margin-top: 4px;" data-i18n="noFileSelected">Ei valittua tiedostoa</span>
             </div>
+
+            <div id="uusi-kuva-virhe" class="ilmoitus error" role="alert" style="display:none; margin-bottom:15px;" data-i18n="draftImageRequired">Lisää kuva ennen luonnoksen luomista.</div>
 
             <!-- KLOONATUN KUVAN ESIKATSELU JA VAIHTOMAHDOLLISUUS -->
             <div id="kopioitu-kuva-preview-lohko" style="display:none; margin-bottom:15px; background:#f8fafc; padding:12px; border-radius:8px; border:1px solid var(--border-color); text-align:center;">
@@ -811,8 +849,24 @@
                 <button type="button" class="btn-ulos" style="color:var(--danger); border-color:var(--danger); font-size:0.75rem; padding:4px 10px; margin-top:8px; width:auto;" onclick="poistaKopioituKuva()" data-i18n="btnRemoveImage">🗑️ Poista tämä kuva</button>
             </div>
 
-            <div class="grid-valinnat">
+            <div id="uusi-kohteet" class="grid-valinnat">
+                <div id="uusi-sometili-valinta-lohko" style="display: none;">
+                    <label class="field-label" data-i18n="lblTargetPage">Kohdesivu / Sometili:</label>
+                    <select id="uusi-sometili-valinta" class="valinta-kentta"></select>
+                </div>
                 <div>
+                    <label class="field-label" data-i18n="lblChannel">Kohdekanava:</label>
+                    <select id="uusi-kanava" class="valinta-kentta">
+                        <option value="FB_IG_LI" data-i18n="chanAll">Kaikki kanavat (FB, IG & LinkedIn)</option>
+                        <option value="FB_IG" data-i18n="chanMeta">Meta-kanavat (FB & IG)</option>
+                        <option value="LI" data-i18n="chanLi">Vain LinkedIn</option>
+                        <option value="FB" data-i18n="chanFb">Vain Facebook</option>
+                        <option value="IG" data-i18n="chanIg">Vain Instagram</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="uusi-profiili-lohko" style="margin-bottom: 15px;">
                     <label class="field-label" data-i18n="lblProfile">Julkaisuprofiili:</label>
                     <select id="uusi-profiili" class="valinta-kentta" onchange="tarkistaOmaTyyliValinta(this, 'uusi-sometili-valinta')">
                         <option value="Yleinen" data-i18n="profGeneral">Yleinen</option>
@@ -824,18 +878,6 @@
                         <option value="Yhdistys/yhteisö" data-i18n="profCommunity">Yhdistys/yhteisö</option>
                         <option value="Blogi" data-i18n="profBlog">Blogi</option>
                     </select>
-                </div>
-
-                <div>
-                    <label class="field-label" data-i18n="lblChannel">Kohdekanava:</label>
-                    <select id="uusi-kanava" class="valinta-kentta">
-                        <option value="FB_IG_LI" data-i18n="chanAll">Kaikki kanavat (FB, IG & LinkedIn)</option>
-                        <option value="FB_IG" data-i18n="chanMeta">Meta-kanavat (FB & IG)</option>
-                        <option value="LI" data-i18n="chanLi">Vain LinkedIn</option>
-                        <option value="FB" data-i18n="chanFb">Vain Facebook</option>
-                        <option value="IG" data-i18n="chanIg">Vain Instagram</option>
-                    </select>
-                </div>
             </div>
 
             <!-- UUSI: JULKAISUN KIELI -VALIKKO -->
@@ -849,11 +891,7 @@
                 </select>
             </div>
 
-            <div id="uusi-sometili-valinta-lohko" style="margin-bottom: 15px; display: none;">
-                <label class="field-label" data-i18n="lblTargetPage">Kohdesivu / Sometili:</label>
-                <select id="uusi-sometili-valinta" class="valinta-kentta"></select>
-            </div>
-
+            <div id="k14-draft-progress" hidden></div>
             <div class="nappi-ryhma" style="margin-top:20px;">
                 <button class="btn-hyvaksy" id="btn-luo-luonnos" onclick="luoUusiPostausKantaan()" data-i18n="btnCreateAi">🚀 Luo ja käsittele AI:lla</button>
                 <button type="button" class="btn-ulos" style="color:var(--text-main); border: 1px solid #cbd5e1; background: #f1f5f9;" onclick="suljeUusiPostausModaali()" data-i18n="btnCancel">Peruuta</button>
@@ -863,6 +901,7 @@
 
 
     <!-- UUSI KÄYTTÄJÄHALLINTA: erillään vanhoista sometili- ja julkaisuoikeuksista -->
+
     <div id="member-admin-modal" role="dialog" aria-modal="true" aria-labelledby="member-admin-title" style="display:none;position:fixed;inset:0;z-index:10030;background:rgba(15,23,42,.72);padding:14px;box-sizing:border-box;align-items:center;justify-content:center;">
       <div style="background:#fff;width:100%;max-width:820px;max-height:94vh;overflow:auto;border-radius:12px;padding:22px;box-sizing:border-box;">
         <div style="display:flex;gap:12px;align-items:start;justify-content:space-between;">
@@ -1037,6 +1076,10 @@
     <!-- VALVOMO-OSIO -->
     <div id="valvomo-sisalto" style="display:none;">
         <div id="ilmoitus-alue" class="ilmoitus"></div>
+        <div id="solone-julkaisu-palaute" class="ilmoitus" hidden>
+            <span id="solone-julkaisu-palaute-teksti" role="status" aria-live="polite"></span>
+            <button type="button" id="solone-julkaisu-palaute-sulje" onclick="soloneSuljeJulkaisuPalaute()" data-i18n="btnClose">Sulje</button>
+        </div>
 
         <!-- TILAUSVAROITUS-BANNERI (NÄKYY VAIN JOS AKTIVIOINTI PUUTTUU) -->
         <div id="tilaus-varoitus-banneri" style="display:none; background-color: #fef2f2; border: 2px solid var(--danger); color: #991b1b; padding: 15px; border-radius: 10px; margin-bottom: 20px; font-weight: 600;" data-i18n="subWarningBanner">
@@ -1049,6 +1092,7 @@
             <button type="button" class="btn-testi" id="nakymavalinta-ajastetut" aria-pressed="false" onclick="vaihdaValvomoNakyma('ajastetut')">Ajastetut</button>
             <button type="button" class="btn-testi" id="nakymavalinta-historia" aria-pressed="false" onclick="vaihdaValvomoNakyma('historia')">Julkaisuhistoria</button>
         </nav>
+        <div id="k14-publish-progress" hidden></div>
         <section id="nakymapaneeli-tyopoyta">
             <div class="osio-otsikko"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><span data-solone-nakymateksti="tyopoyta">Työpöytä</span><select id="tyopoyta-suodatin-tili" class="valinta-kentta" style="width: auto; padding: 4px 8px; font-size: 0.85rem;" aria-label="Suodata sometilin mukaan" onchange="suodataTyopoyta()"><option value="KAIKKI">Kaikki tilit</option></select></div></div>
             <div id="julkaisut-lista" data-i18n="loadingPending">Ladataan odottavia julkaisuja...</div>
@@ -1155,6 +1199,7 @@
         }
         alue.textContent = viesti;
         alue.className = 'ilmoitus ' + tyyppi;
+        if(pysyva && viesti===(tekstit[localStorage.getItem('solone_kieli')]||tekstit.fi).notifAiProcessing)alue.classList.add('k14-ai-toast');
         alue.style.display = 'block';
         alue.scrollIntoView({ behavior: 'smooth', block: 'center' });
         if (!pysyva) {
@@ -1211,10 +1256,10 @@
 
 </script>
 <script src="permissions.js"></script>
-<script src="member-admin-ui.js"></script>
-<script src="accounts.js"></script>
-<script src="subscriptions.js"></script>
-<script src="posts.js"></script>
+<script src="member-admin-ui.js?v=20261130-k14b"></script>
+<script src="accounts.js?v=20261202-k14v12"></script>
+<script src="subscriptions.js?v=20261126-p268a"></script>
+<script src="posts.js?v=20261202-k14v13"></script>
 <script src="brand-voice.js"></script>
 <script>
 // Vain brändiääni-ikkunan tilanteeseen sopiva ohjeteksti; ei muuta luonti- tai oikeuslogiikkaa.

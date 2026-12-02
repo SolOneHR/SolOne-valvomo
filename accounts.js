@@ -5,6 +5,7 @@
     const metaTilienSanasto = {
         fi: {
             avaaProfiili: 'Avaa profiili',
+            avaaVerkkosivu: 'Verkkosivu · Avaa sivu',
             modalSettingsTitle: '⚙️ Yhdistetyt sosiaalisen median tilit',
             metaConnectDesc: 'Yhdistä Facebook-sivut ja Instagram-ammattilaistilit automaattisesti:',
             btnConnectMetaText: 'Yhdistä Facebook ja Instagram',
@@ -24,6 +25,7 @@
         },
         en: {
             avaaProfiili: 'Open profile',
+            avaaVerkkosivu: 'Website · Open website',
             modalSettingsTitle:'⚙️ Connected Social Accounts', metaConnectDesc:'Connect Facebook Pages and Instagram Professional accounts automatically:',
             btnConnectMetaText:'Connect Facebook & Instagram',
             metaGuideLink:'Guide to connecting accounts and renewing permissions',
@@ -42,6 +44,7 @@
         },
         sv: {
             avaaProfiili: 'Öppna profil',
+            avaaVerkkosivu: 'Webbplats · Öppna webbplats',
             modalSettingsTitle:'⚙️ Anslutna sociala mediekonton',metaConnectDesc:'Anslut Facebook-sidor och professionella Instagram-konton automatiskt:',
             btnConnectMetaText:'Anslut Facebook och Instagram',
             metaGuideLink:'Guide för att ansluta konton och förnya behörigheter',
@@ -84,8 +87,32 @@
         if (testButton) testButton.textContent = labels.authTest;
     }
 
+    // P2.6.8: a social-account choice identifies its own customer and rights.
+    function soloneJaettuKohde(id){
+        if(document.documentElement.dataset.soloneEnv!=='live')return null;
+        return (window.soloneTyoskentelyAsiakkuudet?.()||[]).find(a=>a.rooli==='alikayttaja'&&(a.channels||[]).some(c=>String(c.sometili_id)===String(id)))||null;
+    }
+    function soloneJaetutKohdetilit(){
+        const map=new Map();
+        for(const a of window.soloneTyoskentelyAsiakkuudet?.()||[]){
+            if(a.rooli!=='alikayttaja')continue;
+            for(const c of a.channels||[]){
+                if(!['facebook','instagram','linkedin'].includes(c.kanava)||!(c.saa_luonnostella||c.saa_julkaista))continue;
+                const key=String(c.sometili_id);
+                if(!map.has(key))map.set(key,{id:c.sometili_id,sivun_nimi:c.nimi||a.nimi,ensisijainen:false,aktiivinen:true,asiakastunnus:'',jaettu_asiakas_id:a.asiakas_id,jaetut_kanavat:[]});
+                map.get(key).jaetut_kanavat.push(c.kanava);
+            }
+        }
+        return [...map.values()];
+    }
+    let soloneSometilienHaku=0;
     async function lataaKayttajanSometilit() {
-        const sharedContext = haeJaetunAsiakkuudenNaytto();
+        const haku=++soloneSometilienHaku;
+        const live=document.documentElement.dataset.soloneEnv==='live';
+        const user=nykyinenAsiakastunnus;
+        const tokenAtStart=localStorage.getItem('supabase_token');
+        const current=()=>!live||(haku===soloneSometilienHaku&&user===nykyinenAsiakastunnus&&tokenAtStart===localStorage.getItem('supabase_token'));
+        const sharedContext = live ? null : haeJaetunAsiakkuudenNaytto();
         if (sharedContext) {
             // Nämä ovat vain valikoiden näyttötietoja; oikeus tarkistetaan aina Edge Functionissa.
             const permitted = (sharedContext.channels || []).filter(c => c.saa_luonnostella || c.saa_julkaista);
@@ -116,18 +143,26 @@
             const omatTilit = await resOmat.json();
             if (!Array.isArray(omatTilit)) throw new Error('Invalid own accounts response');
 
-            const jaetutTilit = await haeJaetutSometilit(db, headers, nykyinenAsiakastunnus);
+            let jaetutTilit=[];
+            try{jaetutTilit=await haeJaetutSometilit(db, headers, nykyinenAsiakastunnus);}
+            catch(error){if(!live)throw error;console.warn('Vanhojen jaettujen oikeuksien haku epäonnistui:',error);}
 
+            if(!current())return;
+            const shared=live?soloneJaetutKohdetilit():[];
+            const otherIds=live?new Set((window.soloneTyoskentelyAsiakkuudet?.()||[]).filter(a=>a.rooli==='alikayttaja').flatMap(a=>(a.channels||[]).map(c=>String(c.sometili_id)))):new Set();
             const tilitKartta = new Map();
             omatTilit.forEach(t => tilitKartta.set(t.id, t));
             jaetutTilit.forEach(t => {
-                if (!tilitKartta.has(t.id)) {
+                if (!tilitKartta.has(t.id) && !otherIds.has(String(t.id))) {
                     tilitKartta.set(t.id, t);
                 }
             });
 
+            for(const t of shared)if(!tilitKartta.has(t.id))tilitKartta.set(t.id,t);
             kayttajanSometilit = Array.from(tilitKartta.values());
         } catch (e) {
+            if(!current())return;
+            if(live)kayttajanSometilit=soloneJaetutKohdetilit();
             sometilienLatausVirhe = true;
             console.error("Virhe ladattaessa sometilejä:", e);
         }
@@ -159,11 +194,12 @@
     function haeJaetunAsiakkuudenNaytto() {
         const context = typeof window.haeValittuTyoskentelyAsiakkuus === 'function'
             ? window.haeValittuTyoskentelyAsiakkuus() : null;
+        if(document.documentElement.dataset.soloneEnv==='live')return null;
         return context?.rooli === 'alikayttaja' ? context : null;
     }
 
-    function naytaJaetutKanavatLukutilassa(context) {
-        const lista = document.getElementById('sometilit-lista');
+    function naytaJaetutKanavatLukutilassa(context, kohde=null) {
+        const lista = kohde || document.getElementById('sometilit-lista');
         if (!lista) return;
         lista.replaceChildren();
         lista.style.color = '';
@@ -215,6 +251,17 @@
             if (channel.saa_julkaista) addBadge(labels.publish, 'publish');
             if (channel.saa_muokata_brandia) addBadge(labels.brand, 'brand');
             body.appendChild(badges);
+            if (document.documentElement.dataset.soloneEnv === 'live') {
+                // The shared row contains only the identifier of its permitted channel.
+                // Do not turn another channel's data into a link or change work-account fields.
+                const profileLinks = document.createElement('div');
+                if (channel.kanava === 'facebook') soloneLisaaProfiililinkit(profileLinks, {fb_page_id:channel.profile_id});
+                if (channel.kanava === 'linkedin') soloneLisaaProfiililinkit(profileLinks, {linkedin_org_id:channel.profile_id});
+                if (channel.kanava === 'instagram' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(channel.sometili_id || ''))) {
+                    profileLinks.dataset.soloneSharedInstagramId = String(channel.sometili_id);
+                }
+                body.appendChild(profileLinks);
+            }
             card.appendChild(body);
             // Brändiäänioikeus ei anna luonnostelu- tai julkaisuoikeutta.
             // Näytä toiminto erillään julkaisutileistä; Edge Function tarkistaa oikeuden.
@@ -243,9 +290,10 @@
         // Vain lukunäkymä alikäyttäjälle: älä näytä Meta-kytkentää tai
         // sometilin lisäyslomaketta ennen kanavakohtaisten oikeuksien valvontaa.
         const metaConnect = document.getElementById('btnConnectMeta')?.parentElement;
-        if (metaConnect) metaConnect.style.display = jaettu ? 'none' : '';
+        const ownContext=document.documentElement.dataset.soloneEnv!=='live'||(window.soloneTyoskentelyAsiakkuudet?.()||[]).some(a=>a.rooli==='omistaja')||tilaOnAktiivinen();
+        if (metaConnect) metaConnect.style.display = jaettu||!ownContext ? 'none' : '';
         const lomakeLohko = document.getElementById('lisaa-sivu-lomake-lohko');
-        if (lomakeLohko) lomakeLohko.style.display = jaettu ? 'none' : '';
+        if (lomakeLohko) lomakeLohko.style.display = jaettu||!ownContext ? 'none' : '';
         if (lomakeLohko) {
             lomakeLohko.style.opacity = tilaOnAktiivinen() ? '1' : '0.4';
             lomakeLohko.style.pointerEvents = tilaOnAktiivinen() ? 'auto' : 'none';
@@ -273,6 +321,18 @@
         if (liMatch) links.push({ channel: 'LinkedIn', url: 'https://www.linkedin.com/company/' + liMatch[1] + '/' });
         const ig = String(tili.ig_username || tili.instagram_username || '').trim().replace(/^@/, '');
         if (/^[a-zA-Z0-9._]{1,30}$/.test(ig)) links.push({ channel: 'Instagram', url: 'https://www.instagram.com/' + ig + '/' });
+        // K14 v1.2: preserve the website link on every redraw, including after IG lookup.
+        if (document.documentElement.dataset.soloneEnv === 'live' &&
+            typeof nykyinenAsiakastunnus === 'string' && nykyinenAsiakastunnus &&
+            tili.asiakastunnus === nykyinenAsiakastunnus && tili.website_active === true &&
+            typeof tili.website_url === 'string') {
+            try {
+                const url = new URL(tili.website_url);
+                if (url.protocol === 'https:' && url.hostname && !url.username && !url.password) {
+                    links.push({ channel: 'website', url: url.href });
+                }
+            } catch (_) { /* Invalid URL: no clickable link. */ }
+        }
         return links;
     }
 
@@ -283,7 +343,7 @@
             a.href = item.url;
             a.target = '_blank';
             a.rel = 'noopener noreferrer';
-            a.textContent = item.channel + ' · ' + metaT('avaaProfiili') + ' ↗';
+            a.textContent = (item.channel === 'website' ? metaT('avaaVerkkosivu') : item.channel + ' · ' + metaT('avaaProfiili')) + ' ↗';
             a.style.cssText = 'display:inline-block;margin:6px 10px 0 0;font-size:.8rem;color:var(--primary);text-decoration:underline;';
             container.appendChild(a);
         }
@@ -316,6 +376,41 @@
         }
     }
 
+    // Shared Instagram lookup uses the existing username-only endpoint.
+    // Both the active membership and the exact Instagram permission are checked there.
+    async function soloneHaeJaetutInstagramProfiililinkit() {
+        if (document.documentElement.dataset.soloneEnv !== 'live') return;
+        const token = localStorage.getItem('supabase_token');
+        if (!token) return;
+        const userAtStart = nykyinenAsiakastunnus;
+        const db = haeSupabaseAsiakas();
+        const nodes = [...document.querySelectorAll('#sometilit-lista [data-solone-shared-instagram-id]')];
+        const groups = new Map();
+        for (const node of nodes) {
+            const id = node.dataset.soloneSharedInstagramId;
+            if (!groups.has(id)) groups.set(id, []);
+            groups.get(id).push(node);
+        }
+        await Promise.all([...groups].map(async ([id, targets]) => {
+            try {
+                const res = await fetch(db.url + '/functions/v1/meta-auth-test', {
+                    method: 'POST',
+                    headers: {'apikey':db.key,'Authorization':'Bearer '+token,'Content-Type':'application/json'},
+                    body: JSON.stringify({action:'instagram-profile',accountId:id})
+                });
+                if (!res.ok) return;
+                const data = await res.json();
+                if (typeof data.username !== 'string' || !/^[a-zA-Z0-9._]{1,30}$/.test(data.username)) return;
+                if (userAtStart !== nykyinenAsiakastunnus || token !== localStorage.getItem('supabase_token')) return;
+                for (const node of targets) {
+                    if (node.isConnected && node.dataset.soloneSharedInstagramId === id) {
+                        soloneLisaaProfiililinkit(node, {ig_username:data.username});
+                    }
+                }
+            } catch (error) { console.warn('Jaetun Instagram-profiilin haku ei onnistunut.', error); }
+        }));
+    }
+
     function paivitaAsetuksetListaHtml() {
         const lista = document.getElementById('sometilit-lista');
         if (!lista) return;
@@ -335,7 +430,9 @@
             return;
         }
         lista.style.color = '';
-        if (!kayttajanSometilit || kayttajanSometilit.length === 0) {
+        const live=document.documentElement.dataset.soloneEnv==='live';
+        const sharedContexts=live?(window.soloneTyoskentelyAsiakkuudet?.()||[]).filter(a=>a.rooli==='alikayttaja'):[];
+        if ((!kayttajanSometilit || kayttajanSometilit.length === 0) && !sharedContexts.length) {
             lista.innerHTML = '<div style="font-size: 0.85rem; color: var(--text-muted);">' + metaT('noAccounts') + '</div>';
             return;
         }
@@ -343,8 +440,10 @@
         const aktiivinen = tilaOnAktiivinen();
 
         let html = '';
-        kayttajanSometilit.forEach(function(tili) {
+        let legacyHeading=false;
+        kayttajanSometilit.filter(t=>!live||!t.jaettu_asiakas_id).sort((a,b)=>live?Number(b.asiakastunnus===nykyinenAsiakastunnus)-Number(a.asiakastunnus===nykyinenAsiakastunnus):0).forEach(function(tili) {
             const onOmaTili = (tili.asiakastunnus === nykyinenAsiakastunnus);
+            if(live&&!onOmaTili&&!legacyHeading){legacyHeading=true;html+='<h4>'+sanasto.tagJaettuOikeus+'</h4>';}
 
             html += '<div style="border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; display: flex; justify-content: space-between; align-items: center; background: ' + (tili.ensisijainen ? '#f0fdf4' : '#ffffff') + ';">';
             html += '  <div>';
@@ -380,11 +479,17 @@
             html += '</div>';
         });
         lista.innerHTML = html;
+        if(live){
+            const label=({fi:'Omat sometilit',en:'My social accounts',sv:'Mina sociala konton'})[aktiivinenKieli]||'Omat sometilit';
+            const heading=document.createElement('h4');heading.textContent=label;lista.prepend(heading);
+            for(const ctx of sharedContexts){const section=document.createElement('section');const title=document.createElement('h4');title.textContent=sanasto.tagJaettuOikeus+' · '+(ctx.nimi||'');section.append(title);const content=document.createElement('div');section.append(content);naytaJaetutKanavatLukutilassa(ctx,content);lista.append(section);}
+        }
         lista.querySelectorAll('[data-solone-profile-id]').forEach(function(node) {
             const tili = kayttajanSometilit.find(t => String(t.id) === node.dataset.soloneProfileId);
             if (tili) soloneLisaaProfiililinkit(node, tili);
         });
         void soloneHaeInstagramProfiililinkit();
+        void soloneHaeJaetutInstagramProfiililinkit();
         lista.querySelectorAll('.bv-open-button').forEach(function(button) {
             button.addEventListener('click', function() {
                 avaaBrandVoice(button.dataset.brandAccount);

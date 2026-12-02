@@ -15,13 +15,26 @@
 
     // Jaetun luonnostelijan UI:n tilaus ei anna julkaisuoikeutta. Palvelin tarkistaa tilauksen erikseen.
     function onJaettuLuonnostelija() {
-        return typeof window.haeValittuTyoskentelyAsiakkuus === 'function'
+        return document.documentElement.dataset.soloneEnv!=='live' && typeof window.haeValittuTyoskentelyAsiakkuus === 'function'
             && window.haeValittuTyoskentelyAsiakkuus()?.rooli === 'alikayttaja';
     }
 
     // Vaiheen 2 tarkistuksen aikana jaetun käyttäjän julkaisu- ja luonnostelutoiminnot
     // pidetään lukittuina, kunnes palvelinpuolen kanavaoikeudet on otettu käyttöön.
     let jaetunTilauksenAktiivisuus = false;
+    let jaetunTilauksenAsiakasId = null;
+    let jaetunTilauksenTarkistus = 0;
+
+    // Vain LIVE V2:n uusi luonnos; vanha yleislukitus säilyy.
+    function soloneJaetunLuonnoksenKonteksti() {
+        if (!['https://www.solone.fi', 'https://solone.fi'].includes(window.location.origin)) return null;
+        const ctx = typeof window.haeValittuTyoskentelyAsiakkuus === 'function'
+            ? window.haeValittuTyoskentelyAsiakkuus() : null;
+        if (ctx?.rooli !== 'alikayttaja' || !jaetunTilauksenAktiivisuus ||
+            !ctx.asiakas_id || ctx.asiakas_id !== jaetunTilauksenAsiakasId) return null;
+        return (ctx.channels || []).some(c => (c.saa_luonnostella || c.saa_julkaista) &&
+            ['facebook','instagram','linkedin'].includes(c.kanava)) ? ctx : null;
+    }
     const jaetunTilanTekstit = {
         fi: 'Jaetun asiakkuuden tilaus on voimassa.',
         en: 'The shared account subscription is active.',
@@ -46,10 +59,15 @@
         const context = typeof window.haeValittuTyoskentelyAsiakkuus === 'function'
             ? window.haeValittuTyoskentelyAsiakkuus() : null;
 
+        const tarkistus = ++jaetunTilauksenTarkistus;
         // Jaetun jäsenen tilaus tarkistetaan valitusta asiakkuudesta palvelinpuolella.
         // Älä käytä tähän jäsenen omaa sähköpostia tai muuta nykyistä omistajan polkua.
-        if (context?.rooli === 'alikayttaja') {
-            jaetunTilauksenAktiivisuus = false;
+        if (document.documentElement.dataset.soloneEnv!=='live' && context?.rooli === 'alikayttaja') {
+            if (jaetunTilauksenAsiakasId !== context.asiakas_id) {
+                jaetunTilauksenAktiivisuus = false;
+                jaetunTilauksenAsiakasId = null;
+            }
+            soloneOnAktiivinenTilaus = false;
             try {
                 const result = await fetch(db.url + '/functions/v1/member-admin', {
                     method: 'POST',
@@ -61,8 +79,10 @@
                 if (state.asiakas_id !== context.asiakas_id || typeof state.active !== 'boolean') {
                     throw new Error('Virheellinen tilausvastaus');
                 }
+                if (tarkistus !== jaetunTilauksenTarkistus || window.haeValittuTyoskentelyAsiakkuus()?.asiakas_id !== context.asiakas_id || !onJaettuLuonnostelija()) return;
+                jaetunTilauksenAktiivisuus = state.active;
+                jaetunTilauksenAsiakasId = state.active ? context.asiakas_id : null;
                 if (state.active) {
-                    jaetunTilauksenAktiivisuus = true;
                     naytaJaetunTilanKeskeneraisyys();
                 } else {
                     soloneOnAktiivinenTilaus = false;
@@ -76,6 +96,9 @@
                     }
                 }
             } catch (error) {
+                if (tarkistus !== jaetunTilauksenTarkistus || window.haeValittuTyoskentelyAsiakkuus()?.asiakas_id !== context.asiakas_id || !onJaettuLuonnostelija()) return;
+                jaetunTilauksenAktiivisuus = false;
+                jaetunTilauksenAsiakasId = null;
                 console.error('Jaetun asiakkuuden tilauksen tarkistus epäonnistui:', error);
                 soloneOnAktiivinenTilaus = false;
                 paivitaValvomonLukitusTila(false);
@@ -83,12 +106,15 @@
             return;
         }
 
+        jaetunTilauksenAktiivisuus = false;
+        jaetunTilauksenAsiakasId = null;
         try {
             const resAsiakas = await fetch(db.url + '/rest/v1/asiakkaat?sahkoposti=eq.' + encodeURIComponent(nykyinenAsiakastunnus) + '&select=id', {
                 method: 'GET',
                 headers: { 'apikey': db.key, 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }
             });
             const asiakasData = await resAsiakas.json();
+            if (tarkistus !== jaetunTilauksenTarkistus || onJaettuLuonnostelija()) return;
 
             if (!asiakasData || asiakasData.length === 0) {
                 soloneOnAktiivinenTilaus = false;
@@ -103,6 +129,7 @@
             });
             const tilauksetData = await resTilaukset.json();
 
+            if (tarkistus !== jaetunTilauksenTarkistus || onJaettuLuonnostelija()) return;
             const onAktiivinen = tilauksetData && tilauksetData.length > 0;
             soloneOnAktiivinenTilaus = onAktiivinen;
             paivitaValvomonLukitusTila(onAktiivinen);
@@ -117,12 +144,12 @@
         const uusiNappi = document.getElementById('nappi-uusi-luonnos');
 
         if (varoitusBanneri) {
-            varoitusBanneri.style.display = aktiivinen ? 'none' : 'block';
+            varoitusBanneri.style.display = aktiivinen || (document.documentElement.dataset.soloneEnv==='live' && typeof soloneJaetutKohdetilit==='function' && soloneJaetutKohdetilit().length>0) ? 'none' : 'block';
         }
         if (uusiNappi) {
-            const memberCanDraft = jaetunTilauksenAktiivisuus && onJaettuLuonnostelija()
-                && (window.haeValittuTyoskentelyAsiakkuus()?.channels || [])
-                    .some(c => c.saa_luonnostella || c.saa_julkaista);
+            const memberCanDraft = window.location.origin === 'https://demo.solone.fi'
+                ? jaetunTilauksenAktiivisuus && onJaettuLuonnostelija() && (window.haeValittuTyoskentelyAsiakkuus()?.channels || []).some(c => c.saa_luonnostella || c.saa_julkaista)
+                : typeof soloneJaetutKohdetilit==='function' && soloneJaetutKohdetilit().length>0;
             uusiNappi.style.opacity = (aktiivinen || memberCanDraft) ? '1' : '0.4';
             uusiNappi.style.pointerEvents = (aktiivinen || memberCanDraft) ? 'auto' : 'none';
         }
@@ -192,6 +219,10 @@
                     palvelunNimi = sanasto.serv_palveluyritys_v || tietokantaNimi;
                 }
 
+                if (document.documentElement.dataset.soloneEnv === 'live' && tilaus.tilaustyyppi === 'kokeilu') {
+                    palvelunNimi = nimiPieni.includes('personal') ? sanasto.serv_personal_trial
+                        : nimiPieni.includes('tekijä') ? sanasto.serv_tekija_trial : tietokantaNimi;
+                }
                 const alkuPvm = tilaus.alku_pvm ? new Date(tilaus.alku_pvm).toLocaleDateString(aktiivinenKieli === 'fi' ? 'fi-FI' : (aktiivinenKieli === 'sv' ? 'sv-SE' : 'en-US')) : '-';
                 const loppuPvm = tilaus.loppu_pvm ? new Date(tilaus.loppu_pvm).toLocaleDateString(aktiivinenKieli === 'fi' ? 'fi-FI' : (aktiivinenKieli === 'sv' ? 'sv-SE' : 'en-US')) : sanasto.orderLifetime;
                 const statusBadgeClass = tilaus.status === 'aktiivinen' ? 'tilamerkinta' : 'tilamerkinta kasittelyssa-badge';
@@ -200,6 +231,8 @@
                 let tilaustyyppiTeksti = tilaus.tilaustyyppi || '-';
                 if (tilaustyyppiTeksti.toLowerCase() === 'ikuinen' || tilaustyyppiTeksti.toLowerCase() === 'lifetime') {
                     tilaustyyppiTeksti = sanasto.typeLifetime;
+                } else if (document.documentElement.dataset.soloneEnv === 'live' && tilaus.tilaustyyppi === 'kokeilu') {
+                    tilaustyyppiTeksti = sanasto.typeTrial;
                 }
 
                 html += '<div class="julkaisu-card" style="margin-bottom: 15px; padding: 16px;">';
